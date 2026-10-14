@@ -7,9 +7,11 @@ void ErrorController::register_error(errorKind type,int lineNum ){
 }
 void ErrorController::report_error(FILE * err){
     sort(errorList.begin(),errorList.end()); 
+    errorList.erase(unique(errorList.begin(),errorList.end()),errorList.end()) ;
     for(auto &  e : errorList){
-        
+
         fprintf(err,"%d %c\n",e.lineNum,(char)e.type);
+
     }
 }
 bool ErrorController::has_error(){

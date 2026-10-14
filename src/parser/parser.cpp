@@ -62,7 +62,7 @@ ParToken * Parser::scan_parser(){
 
 
 ParToken * Parser::make_ParToken(ParTokenKind kind){
-    parTokenPool.push_back(make_unique<struct ParToken>());
+    parTokenPool.push_back(unique_ptr<struct ParToken>(new struct ParToken()));
     ParToken * node = parTokenPool.back().get();
     node->type=kind;
     return node;
@@ -373,28 +373,33 @@ ParToken * Parser::parse_BlockItem(){
 // | 'return' [Exp] ';' // i
 // | 'printf' '(' StringConst { ',' Exp } ')' ';' // e, l
 ParToken * Parser::parse_Stmt(){
+    //这里也是神了,a[0]a[1]竟然算是两个表达式没有加;
+    //而不是一个赋值没有=
+    //也就是说这里需要判断是否有等号,如果有,就继读表达式,如果没有,就读;
     ParToken * node = make_ParToken(Stmt);
-    if(is_Assign_ahead()){
-
-        node->add(parse_LVal());
-        match(node,ASSIGN);
-        node->add(parse_Exp());
+    if(check(IDENFR)){
+        int savePos=curPos;
+        ParToken * lval= parse_LVal();         //这里需要去重一下错误
+        if(check(ASSIGN)){
+            node->add(lval);
+            match(node,ASSIGN);
+            node->add(parse_Exp());
+        }else{
+            curPos=savePos;
+            node->add(parse_Exp());
+        }
         match(node,SEMICN);
-
+    }else if(is_any_Exp_ahead()){
+        node->add(parse_Exp());
+        match(node,SEMICN);       
     }else if(check(SEMICN)){
 
-        match(node,SEMICN);
-
-    }else if(is_any_Exp_ahead()){    //哎呦我去,为什么会有人写一个Exp在这?
-                                    //哦哦哦,可以是FuncCall
-
-        node->add(parse_Exp());
         match(node,SEMICN);
 
     }else if(check(LBRACE)){
 
         node->add(parse_Block());
-
+        
     }else if(check(IFTK)){
 
         match(node,IFTK);
@@ -471,7 +476,9 @@ ParToken * Parser::parse_Stmt(){
 bool Parser::is_Assign_ahead(){  //针对Stmt的第一分支
     int offset=0;
     while(!check(SEMICN,offset)&&!check(Eof,offset)){
-        if(check(ASSIGN,offset)) return true&&check(IDENFR);  //防止错判if和while,我chovy
+        if(check(ASSIGN,offset)) {
+            return true&&check(IDENFR);
+        }  //防止错判if和while,我chovy
         offset++;
     }
     return false;

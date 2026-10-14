@@ -12,6 +12,10 @@ struct Error {
     bool operator<(const Error & other) const {
         return lineNum < other.lineNum;
     }
+
+    bool operator==(const Error & other) const {
+        return lineNum==other.lineNum&&type==other.type;
+    }
 };
 
 struct LexToken {
