@@ -1,11 +1,13 @@
 #include "manager.h"
 
-CompilerManager::CompilerManager(FILE * in, FILE * out, FILE * err):
+CompilerManager::CompilerManager(FILE * in, FILE * lexer_out,FILE * parser_out,FILE * symbol_out, FILE * err):
          errorController(),
          lexer(&errorController, lexTokenList),
          parser(lexTokenList,&errorController),
          in(in),
-         out(out),
+         lexer_out(lexer_out),
+         parser_out(parser_out),
+         symbol_out(symbol_out),
          err(err),
          parTreeRoot(nullptr)
 {}
@@ -13,7 +15,7 @@ void CompilerManager::report_error(){
     errorController.report_error(err);
 }
 void CompilerManager::report_token_list(){
-    lexer.report_token_list(out);
+    lexer.report_token_list(lexer_out);
 }
 void CompilerManager::scan_source(){
     lexer.read_source(in);
@@ -43,10 +45,10 @@ void CompilerManager::report_parser_tool(ParToken * node){
         }
         //除了<BlockItem>, <Decl>, <BType> 之外
         if(node->type!=BlockItem&&node->type!=Decl&&node->type!=BType)
-            fprintf(out,"%s\n",ParTokenKindName(node->type));
+            fprintf(parser_out,"%s\n",ParTokenKindName(node->type));
     }else{
 
-        fprintf(out,"%s %s\n",LexTokenKindName(node->lexToken->tokenType)
+        fprintf(parser_out,"%s %s\n",LexTokenKindName(node->lexToken->tokenType)
         ,node->lexToken->raw_string.c_str());
     }
 
@@ -54,4 +56,6 @@ void CompilerManager::report_parser_tool(ParToken * node){
 void CompilerManager::scan_parser(){
     parTreeRoot=parser.scan_parser();
 }
-
+void CompilerManager::debug_draw_AST(){
+    
+}
