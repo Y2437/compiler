@@ -5,6 +5,9 @@ using namespace std;
 #include "enums.h"
 #include <vector>
 #include <cstdio>
+#include <cstring>
+const char * LexTokenKindName(LexTokenKind kind);
+const char * ParTokenKindName(int);
 struct Error {
     int lineNum;
     errorKind type;
@@ -33,7 +36,19 @@ struct ParToken{
         this->childs.push_back(token);
         return this;
     }
-    
+    int print(FILE * out) const {
+        int len=0;
+        if(type!=Leaf){
+            const char * parName=ParTokenKindName(type);
+            fprintf(out,"%s",parName);
+            len=strlen(parName);
+        }else{
+            const char * lexName=LexTokenKindName(lexToken->tokenType);
+            fprintf(out,"%s(%s)",lexName,lexToken->raw_string.c_str());
+            len=2+strlen(lexName)+lexToken->raw_string.length();
+        }
+        return len;
+    }
 };
 
 

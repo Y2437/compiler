@@ -6,6 +6,7 @@
 #include "../config/enums.h"
 #include "../config/structs.h"
 #include "../parser/parser.h"
+#include "outputManager.h"
 using namespace std;
 class CompilerManager{
     private:
@@ -13,15 +14,12 @@ class CompilerManager{
         ErrorController  errorController;
         Lexer  lexer;
         Parser parser;
+        OutputManager outputManager;
         FILE * in;
-        FILE * lexer_out;
-        FILE * parser_out;
-        FILE * symbol_out;
-        FILE * err;
         ParToken * parTreeRoot;
         void report_parser_tool(ParToken * node);
     public:
-        CompilerManager(FILE * in, FILE * lexer_out,FILE * parser_out,FILE * symbol_out, FILE * err);
+        CompilerManager(FILE * in);
         void report_error();
         void report_token_list();
         void scan_source();

@@ -9,6 +9,8 @@ add_executable(Compiler
         src/main.cpp
         src/error/errorController.cpp
         src/manager/manager.cpp
+        src/manager/outputManager.cpp
         src/parser/parser.cpp
+        src/visualize/visualize_parser_tree.cpp
 )
 target_compile_options(Compiler PRIVATE -Wall -Wextra)

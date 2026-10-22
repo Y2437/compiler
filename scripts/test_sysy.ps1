@@ -1,9 +1,9 @@
-﻿# test_sysy.ps1 —— test_sysy.sh 的 PowerShell 版本(纯 Windows 环境)
-# 功能:第一步用 MinGW 的 gcc 构建 sysy_test/src 下的参考答案程序
-#         (编译参数与 sysy_test/Makefile 一致,产物为 out/testfileN.exe);
-#       第二步对每一个 input/inputN.txt 运行 out/testfileN.exe,
-#       与 output/outputN.txt 逐字比对(忽略 \r),报告通过与失败的数量。
-# 用法:powershell -ExecutionPolicy Bypass -File scripts\test_sysy.ps1
+# test_sysy.ps1 - PowerShell version of test_sysy.sh for Windows.
+# First, build the reference programs in sysy_test/src with MinGW gcc.
+# The compiler options match sysy_test/Makefile and produce out/testfileN.exe.
+# Then run each program with input/inputN.txt and compare its output with
+# output/outputN.txt after removing carriage returns.
+# Usage: powershell -ExecutionPolicy Bypass -File scripts\test_sysy.ps1
 
 $ErrorActionPreference = 'Stop'
 
@@ -17,7 +17,7 @@ $ExpectDir = Join-Path $TestDir 'output'
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
-# ===== 第一步:构建参考答案程序(等价于 sysy_test/Makefile) =====
+# ===== Step 1: Build the reference programs =====
 $libsysyC   = Join-Path $IncDir 'libsysy.c'
 $libsysyH   = Join-Path $IncDir 'libsysy.h'
 $libsysyTime = (Get-Item $libsysyC).LastWriteTime
@@ -29,28 +29,28 @@ Get-ChildItem -Path $SrcDir -Filter 'testfile*.c' | ForEach-Object {
                  ($_.LastWriteTime -gt (Get-Item $exe).LastWriteTime) -or
                  ($libsysyTime -gt (Get-Item $exe).LastWriteTime)
     if ($needBuild) {
-        Write-Host "===== 构建 $name.exe ====="
+        Write-Host "===== Building $name.exe ====="
         & gcc -O2 -Wall "-I$IncDir" -include $libsysyH -x c $_.FullName -x none $libsysyC -o $exe
-        if ($LASTEXITCODE -ne 0) { throw "gcc 构建 $name 失败" }
+        if ($LASTEXITCODE -ne 0) { throw "gcc build failed for $name" }
     }
 }
 
-# ===== 第二步:逐个输入样例,比对输出 =====
+# ===== Step 2: Run each input and compare the output =====
 $pass = 0
 $fail = 0
 
 Get-ChildItem -Path $InputDir -Filter 'input*.txt' | ForEach-Object {
-    $name   = $_.BaseName                    # 例如 input1
-    $id     = $name -replace '^input', ''    # 例如 1
+    $name   = $_.BaseName                    # For example, input1
+    $id     = $name -replace '^input', ''    # For example, 1
     $exe    = Join-Path $OutDir "testfile$id.exe"
     $expect = Join-Path $ExpectDir "output$id.txt"
 
     if (-not (Test-Path $exe)) {
-        Write-Host "[跳过] ${name}: 缺少可执行文件 out/testfile$id.exe"
+        Write-Host "[SKIP] ${name}: missing executable out/testfile$id.exe"
         return
     }
     if (-not (Test-Path $expect)) {
-        Write-Host "[跳过] ${name}: 缺少期望输出 output/output$id.txt"
+        Write-Host "[SKIP] ${name}: missing expected output output/output$id.txt"
         return
     }
 
@@ -66,14 +66,14 @@ Get-ChildItem -Path $InputDir -Filter 'input*.txt' | ForEach-Object {
     $expected = ($expected -replace "`r", '').TrimEnd("`n")
 
     if ($actual -ceq $expected) {
-        Write-Host "[通过] testfile$id"
+        Write-Host "[PASS] testfile$id"
         $script:pass++
     } else {
-        Write-Host "[失败] testfile$id"
+        Write-Host "[FAIL] testfile$id"
         $script:fail++
     }
 }
 
 Write-Host '=============================='
-Write-Host "通过 $pass 个, 失败 $fail 个"
+Write-Host "Passed: $pass. Failed: $fail."
 if ($fail -ne 0) { exit 1 }
