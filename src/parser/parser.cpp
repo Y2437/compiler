@@ -375,19 +375,11 @@ ParToken * Parser::parse_BlockItem(){
 ParToken * Parser::parse_Stmt(){
     //这里也是神了,a[0]a[1]竟然算是两个表达式没有加;
     //而不是一个赋值没有=
-    //也就是说这里需要判断是否有等号,如果有,就继读表达式,如果没有,就读;
     ParToken * node = make_ParToken(Stmt);
-    if(check(IDENFR)){
-        int savePos=curPos;
-        ParToken * lval= parse_LVal();         //这里需要去重一下错误
-        if(check(ASSIGN)){
-            node->add(lval);
-            match(node,ASSIGN);
-            node->add(parse_Exp());
-        }else{
-            curPos=savePos;
-            node->add(parse_Exp());
-        }
+    if(is_Assign_ahead()){
+        node->add(parse_LVal());
+        match(node,ASSIGN);
+        node->add(parse_Exp());
         match(node,SEMICN);
     }else if(is_any_Exp_ahead()){
         node->add(parse_Exp());
@@ -473,17 +465,21 @@ ParToken * Parser::parse_Stmt(){
 }
 //啊啊啊啊啊啊啊啊终于写完了
 
-bool Parser::is_Assign_ahead(){  //针对Stmt的第一分支
-    int offset=0;
-    while(!check(SEMICN,offset)&&!check(Eof,offset)){
-        if(check(ASSIGN,offset)) {
-            return true&&check(IDENFR);
-        }  //防止错判if和while,我chovy
-        offset++;
+bool Parser::is_Assign_ahead(){
+    if(!check(IDENFR)) return false;
+    int offset=1;
+    if(check(LBRACK,offset)){
+        int depth=0;
+        while(!check(SEMICN,offset)&&!check(Eof,offset)){
+            if(check(LBRACK,offset)) depth++;
+            else if(check(RBRACK,offset)) depth--;
+            else if(check(ASSIGN,offset)) return true; // 缺少 ] 时 parse_LVal 报错
+            offset++;
+            if(depth==0) break;
+        }
     }
-    return false;
+    return check(ASSIGN,offset);
 }
-
 
 bool Parser::is_Stmt_ahead(){  //应该是没有重合
     return is_any_Exp_ahead()||check_any({IDENFR,SEMICN,LBRACE,IFTK,WHILETK,SWITCHTK,BREAKTK,CONTINUETK,RETURNTK,PRINTFTK});

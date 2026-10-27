@@ -25,6 +25,12 @@ enum ParTokenKind{
 };
 #undef X
 
+#define X(name,num) name = num,
+enum SymTokenKind{
+    #include "symbol_token.def"
+    STK_COUNT
+};
+#undef X
 
 
 

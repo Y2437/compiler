@@ -13,6 +13,7 @@ void ErrorController::report_error(FILE * err){
         fprintf(err,"%d %c\n",e.lineNum,(char)e.type);
 
     }
+    errorList.clear();   //报告一次之后清空,避免lexer和parser重复
 }
 bool ErrorController::has_error(){
     return !errorList.empty();

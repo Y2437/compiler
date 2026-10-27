@@ -7,7 +7,8 @@ CompilerManager::CompilerManager(FILE * in):
          parser(lexTokenList,&errorController),
          outputManager(),
          in(in),
-         parTreeRoot(nullptr)
+         parTreeRoot(nullptr),
+         semantic(parTreeRoot,symTokenList,&errorController)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -53,6 +54,9 @@ void CompilerManager::report_parser_tool(ParToken * node){
 }
 void CompilerManager::scan_parser(){
     parTreeRoot=parser.scan_parser();
+}
+void CompilerManager::scan_semantic(){
+    semantic.scan_semantic();
 }
 void CompilerManager::debug_draw_AST(){
     TreeDrawer treeDrawer(parTreeRoot,outputManager.get_tree_out());

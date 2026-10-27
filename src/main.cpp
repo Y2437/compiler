@@ -8,6 +8,7 @@ int main() {      //优雅,永不过时
     manager.scan_source();
     manager.scan_lexer();
     manager.scan_parser();
+    manager.scan_semantic();
     manager.debug_report_lexer();
     manager.debug_report_parser();
     manager.debug_draw_AST();

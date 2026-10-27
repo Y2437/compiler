@@ -6,17 +6,20 @@
 #include "../config/enums.h"
 #include "../config/structs.h"
 #include "../parser/parser.h"
+#include "../sema/semantic.h"
 #include "outputManager.h"
 using namespace std;
 class CompilerManager{
     private:
         vector<LexToken> lexTokenList;
+        vector<SymToken> symTokenList;
         ErrorController  errorController;
         Lexer  lexer;
         Parser parser;
         OutputManager outputManager;
         FILE * in;
         ParToken * parTreeRoot;
+        Semantic semantic;
         void report_parser_tool(ParToken * node);
     public:
         CompilerManager(FILE * in);
@@ -26,6 +29,7 @@ class CompilerManager{
         void debug_report_lexer();
         void scan_lexer();
         void scan_parser();
+        void scan_semantic();
         void debug_report_parser();
         void debug_draw_AST();
 };

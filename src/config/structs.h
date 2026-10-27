@@ -13,7 +13,8 @@ struct Error {
     errorKind type;
 
     bool operator<(const Error & other) const {
-        return lineNum < other.lineNum;
+        if(lineNum!=other.lineNum) return lineNum < other.lineNum;
+        return type < other.type;
     }
 
     bool operator==(const Error & other) const {
@@ -50,7 +51,11 @@ struct ParToken{
         return len;
     }
 };
-
-
+struct SymToken{
+    int level;
+    string ident;
+    SymTokenKind type;
+};
 
 #endif
+

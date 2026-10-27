@@ -1,16 +1,14 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.10.0)
 project(compiler CXX)
 
 set(CMAKE_CXX_STANDARD 17)       
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(Compiler
-        src/lexer/lexer.cpp
-        src/main.cpp
-        src/error/errorController.cpp
-        src/manager/manager.cpp
-        src/manager/outputManager.cpp
-        src/parser/parser.cpp
-        src/visualize/visualize_parser_tree.cpp
-)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+file(GLOB_RECURSE SOURCES "src/*.cpp")
+
+add_executable(Compiler ${SOURCES})
+
 target_compile_options(Compiler PRIVATE -Wall -Wextra)
+
