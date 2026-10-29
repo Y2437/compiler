@@ -8,7 +8,7 @@ CompilerManager::CompilerManager(FILE * in):
          outputManager(),
          in(in),
          parTreeRoot(nullptr),
-         semantic(parTreeRoot,symTokenList,&errorController)
+         semantic(symTokenList,&errorController)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -56,7 +56,7 @@ void CompilerManager::scan_parser(){
     parTreeRoot=parser.scan_parser();
 }
 void CompilerManager::scan_semantic(){
-    semantic.scan_semantic();
+    semantic.scan_semantic(parTreeRoot);
 }
 void CompilerManager::debug_draw_AST(){
     TreeDrawer treeDrawer(parTreeRoot,outputManager.get_tree_out());

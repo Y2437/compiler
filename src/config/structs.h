@@ -6,6 +6,7 @@ using namespace std;
 #include <vector>
 #include <cstdio>
 #include <cstring>
+#include <variant>
 const char * LexTokenKindName(LexTokenKind kind);
 const char * ParTokenKindName(int);
 struct Error {
@@ -51,11 +52,23 @@ struct ParToken{
         return len;
     }
 };
-struct SymToken{
-    int level;
-    string ident;
-    SymTokenKind type;
+struct FuncInfo{
+    vector<SymTokenKind> params;
 };
 
+struct ArrayInfo{
+    int arrayLength;
+};
+struct SymToken{
+    string ident;
+    LexTokenKind baseType;//INTTK ,CHARTK, VOIDTK
+    SymTokenKind type;
+    variant<monostate,FuncInfo,ArrayInfo> exInfo;
+};
+
+struct Scope{
+    int num;
+    vector<SymToken *> table;
+};
 #endif
 

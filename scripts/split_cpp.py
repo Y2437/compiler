@@ -289,7 +289,21 @@ def qualify_and_clean(signature: str, function: Function, class_name: str | None
     parameters = qualified[open_offset + 1 : close_offset]
     stripped = strip_default_arguments(parameters)
     qualified = qualified[: open_offset + 1] + stripped + qualified[close_offset:]
-    return clean_declaration_start(SPECIFIER_RE.sub("", qualified))
+    cleaned = clean_declaration_start(SPECIFIER_RE.sub("", qualified))
+    lines = cleaned.splitlines()
+    return "\n".join([lines[0].strip()] + ["    " + line.strip() for line in lines[1:] if line.strip()])
+
+
+def dedent_function_body(body: str, signature: str) -> str:
+    last_line = signature.rsplit("\n", 1)[-1]
+    indentation = last_line[: len(last_line) - len(last_line.lstrip(" \t"))]
+    if not indentation:
+        return body
+    lines = body.splitlines(keepends=True)
+    for i in range(1, len(lines)):
+        if lines[i].startswith(indentation):
+            lines[i] = lines[i][len(indentation) :]
+    return "".join(lines)
 
 
 def transform_class(text: str, masked: str, start: int, end: int) -> tuple[str, str]:
@@ -313,7 +327,9 @@ def transform_class(text: str, masked: str, start: int, end: int) -> tuple[str, 
         header_end = function.init_start if function.init_start is not None else function.body_start
         header_signature = text[function.start:header_end].rstrip()
         definition_signature = qualify_and_clean(raw_signature, function, class_name)
-        definition = definition_signature + text[function.body_start : function.body_end + 1]
+        body = dedent_function_body(text[function.body_start : function.body_end + 1], raw_signature)
+        separator = "\n" if function.init_start is not None and "\n" in definition_signature else ""
+        definition = definition_signature + separator + body
         replacements.append((function.start, function.body_end + 1, header_signature + ";"))
         definitions.append(definition)
     for replace_start, replace_end, replacement in replacements:
@@ -333,8 +349,12 @@ def shared_preamble(text: str, masked: str) -> str:
 
 
 def include_guard(output: Path) -> str:
-    value = re.sub(r"[^A-Za-z0-9]+", "_", output.stem).strip("_").upper()
-    return (value or "GENERATED") + "_H"
+    normalize = lambda value: re.sub(r"[^A-Za-z0-9]+", "_", value).strip("_").upper()
+    parts = output.parts
+    src_index = next((i for i, part in enumerate(parts) if part.lower() == "src"), None)
+    project = parts[src_index - 1] if src_index is not None and src_index > 0 else ""
+    prefix = normalize(project) + "_" if project else ""
+    return prefix + (normalize(output.stem) or "GENERATED") + "_H"
 
 
 def split_cpp(text: str, output: Path) -> tuple[str, str]:
