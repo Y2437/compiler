@@ -31,6 +31,7 @@ class CompilerManager{
         void scan_parser();
         void scan_semantic();
         void debug_report_parser();
+        void debug_report_semantic();
         void debug_draw_AST();
 };
 

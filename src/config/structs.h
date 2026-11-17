@@ -56,14 +56,12 @@ struct FuncInfo{
     vector<SymTokenKind> params;
 };
 
-struct ArrayInfo{
-    int arrayLength;
-};
 struct SymToken{
     string ident;
     LexTokenKind baseType;//INTTK ,CHARTK, VOIDTK
     SymTokenKind type;
-    variant<monostate,FuncInfo,ArrayInfo> exInfo;
+    int scopeNum;
+    variant<monostate,FuncInfo *> exInfo;
 };
 
 struct Scope{

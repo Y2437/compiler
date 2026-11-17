@@ -1,0 +1,5 @@
+1 count_upper IntFunc
+2 s CharArray
+2 i Int
+2 cnt Int
+5 line CharArray

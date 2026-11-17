@@ -1,6 +1,16 @@
 #include "manager.h"
 #include "../visualize/visualize_parser_tree.h"
 
+const char * SymTokenKindName(SymTokenKind kind){
+    #define X(name,num) [num]=#name,
+    static const char * symTokenName[]={
+        #include "../config/symbol_token.def"
+    };
+    #undef X
+    if(kind<0||kind>=STK_COUNT) return "Error";
+    return symTokenName[kind];
+}
+
 CompilerManager::CompilerManager(FILE * in):
          errorController(),
          lexer(&errorController, lexTokenList),
@@ -8,7 +18,7 @@ CompilerManager::CompilerManager(FILE * in):
          outputManager(),
          in(in),
          parTreeRoot(nullptr),
-         semantic(symTokenList,&errorController)
+         semantic(parTreeRoot,symTokenList,&errorController)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -57,6 +67,19 @@ void CompilerManager::scan_parser(){
 }
 void CompilerManager::scan_semantic(){
     semantic.scan_semantic(parTreeRoot);
+}
+void CompilerManager::debug_report_semantic(){
+    if(errorController.has_error()){
+        report_error();
+        return;
+    }
+    stable_sort(symTokenList.begin(),symTokenList.end(),[](const SymToken & left,const SymToken & right){
+        return left.scopeNum<right.scopeNum;
+    });
+    for(auto & symbol:symTokenList){
+        fprintf(outputManager.get_symbol_out(),"%d %s %s\n",symbol.scopeNum+1,
+        symbol.ident.c_str(),SymTokenKindName(symbol.type));
+    }
 }
 void CompilerManager::debug_draw_AST(){
     TreeDrawer treeDrawer(parTreeRoot,outputManager.get_tree_out());
