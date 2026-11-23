@@ -7,6 +7,7 @@
 #include "../config/structs.h"
 #include "../frontend/parser.h"
 #include "../midend/semantic.h"
+#include "../midend/symbolManager.h"
 #include "outputManager.h"
 using namespace std;
 class CompilerManager{
@@ -19,6 +20,7 @@ class CompilerManager{
         OutputManager outputManager;
         FILE * in;
         ParToken * parTreeRoot;
+        SymbolManager symbolManager;
         Semantic semantic;
         void report_parser_tool(ParToken * node);
     public:

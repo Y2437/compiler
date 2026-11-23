@@ -18,7 +18,8 @@ CompilerManager::CompilerManager(FILE * in):
          outputManager(),
          in(in),
          parTreeRoot(nullptr),
-         semantic(parTreeRoot,symTokenList,&errorController)
+         symbolManager(&errorController),
+         semantic(parTreeRoot,symTokenList,&errorController,symbolManager)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());

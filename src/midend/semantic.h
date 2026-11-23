@@ -29,13 +29,13 @@ struct ExprInfo{
 
 class Semantic{
     public:
-        Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController);
+        Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController,SymbolManager & symbolManager);
         void scan_semantic(const ParToken * parTreeRoot);
     private:
         ParToken *& parTreeRoot;
         vector<SymToken> & symTokenList;
         ErrorController * errorController;
-        SymbolManager symbolManager;
+        SymbolManager & symbolManager;
         const void visit_node(const ParToken * node,SemanticCtx ctx);
         const void visit_Decl(const ParToken * node,SemanticCtx ctx);
         const void visit_VarDef(const ParToken * node,SemanticCtx ctx,const DeclCtx & declCtx);

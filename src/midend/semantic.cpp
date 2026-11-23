@@ -1,11 +1,11 @@
 #include "semantic.h"
 
 
-Semantic::Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController):
+Semantic::Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController,SymbolManager & symbolManager):
     parTreeRoot(parTreeRoot),
     symTokenList(symTokenList),
     errorController(errorController),
-    symbolManager(errorController)
+    symbolManager(symbolManager)
 {
 }
 
