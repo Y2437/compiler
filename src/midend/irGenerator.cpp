@@ -4,12 +4,17 @@ IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,v
     parTreeRoot(parTreeRoot),
     symbolManager(symbolManager),
     irCodeList(irCodeList),
-    tempCount(0)
+    tempCount(0),
+    labelCount(0)
 {
 }
 
 void IRGenerator::scan_ir(const ParToken * parTreeRoot){
     visit_node(parTreeRoot);
+}
+
+vector<string> & IRGenerator::get_strList(){
+    return strList;
 }
 
 void IRGenerator::emit(IRTokenKind op,IROperand result,IROperand left,IROperand right){
@@ -18,6 +23,15 @@ void IRGenerator::emit(IRTokenKind op,IROperand result,IROperand left,IROperand 
 
 IROperand IRGenerator::new_temp(){
     return {IROperandTemp,nullptr,tempCount++};
+}
+
+IROperand IRGenerator::new_label(){
+    return {IROperandImm,nullptr,labelCount++};
+}
+
+IROperand IRGenerator::new_str(const string & str){
+    strList.push_back(str);
+    return {IROperandImm,nullptr,(int)strList.size()-1};
 }
 
 IROperand IRGenerator::make_empty(){
@@ -90,6 +104,21 @@ void IRGenerator::visit_Stmt(const ParToken * node){
             break;
         case Leaf:
             switch(node->childs[0]->lexToken->tokenType){
+                case IFTK:
+                    visit_IfStmt(node);
+                    break;
+                case WHILETK:
+                    visit_WhileStmt(node);
+                    break;
+                case SWITCHTK:
+                    visit_SwitchStmt(node);
+                    break;
+                case BREAKTK:
+                    visit_BreakStmt(node);
+                    break;
+                case CONTINUETK:
+                    visit_ContinueStmt(node);
+                    break;
                 case RETURNTK:
                     visit_ReturnStmt(node);
                     break;
@@ -109,6 +138,24 @@ void IRGenerator::visit_AssignStmt(const ParToken * node){
 }
 
 void IRGenerator::visit_ExpStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_IfStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_WhileStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_SwitchStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_CaseStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_BreakStmt(const ParToken * node){
+}
+
+void IRGenerator::visit_ContinueStmt(const ParToken * node){
 }
 
 void IRGenerator::visit_ReturnStmt(const ParToken * node){

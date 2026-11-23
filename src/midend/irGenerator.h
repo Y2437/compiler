@@ -9,14 +9,19 @@ class IRGenerator{
     public:
         IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList);
         void scan_ir(const ParToken * parTreeRoot);
+        vector<string> & get_strList();
     private:
         ParToken *& parTreeRoot;
         SymbolManager & symbolManager;
         vector<IRCode> & irCodeList;
+        vector<string> strList;
         int tempCount;
+        int labelCount;
 
         void emit(IRTokenKind op,IROperand result,IROperand left,IROperand right);
         IROperand new_temp();
+        IROperand new_label();
+        IROperand new_str(const string & str);
         IROperand make_empty();
         IROperand make_symbol(SymToken * symbol);
         IROperand make_imm(int value);
@@ -31,6 +36,12 @@ class IRGenerator{
         void visit_Stmt(const ParToken * node);
         void visit_AssignStmt(const ParToken * node);
         void visit_ExpStmt(const ParToken * node);
+        void visit_IfStmt(const ParToken * node);
+        void visit_WhileStmt(const ParToken * node);
+        void visit_SwitchStmt(const ParToken * node);
+        void visit_CaseStmt(const ParToken * node);
+        void visit_BreakStmt(const ParToken * node);
+        void visit_ContinueStmt(const ParToken * node);
         void visit_ReturnStmt(const ParToken * node);
         void visit_PrintfStmt(const ParToken * node);
         IROperand visit_FuncCall(const ParToken * node);
