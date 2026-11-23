@@ -32,6 +32,13 @@ enum SymTokenKind{
 };
 #undef X
 
+#define X(name,num) name = num,
+enum IRTokenKind{
+    #include "ir_token.def"
+    ITK_COUNT
+};
+#undef X
+
 
 
 
