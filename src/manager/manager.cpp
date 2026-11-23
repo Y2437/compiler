@@ -1,5 +1,5 @@
 #include "manager.h"
-#include "../visualize/visualize_parser_tree.h"
+#include "../frontend/visualize_parser_tree.h"
 
 const char * SymTokenKindName(SymTokenKind kind){
     #define X(name,num) [num]=#name,

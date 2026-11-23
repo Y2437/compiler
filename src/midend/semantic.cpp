@@ -1,84 +1,11 @@
 #include "semantic.h"
 
 
-ScopeManager::ScopeManager(ErrorController * errorController):
-    errorController(errorController),
-    num(0)
-{
-    push_Scope();
-}
-
-SymToken * ScopeManager::insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo){
-    for(auto & symbol:top_Scope()->table){
-        if(symbol->ident==ident->raw_string){
-            errorController->register_error(SEM_IDENT_REDEF,ident->line_num);
-            return nullptr;
-        }
-    }
-    SymToken * node=make_SymToken(kind);
-    node->baseType=baseType;
-    node->exInfo=exInfo;
-    node->ident=ident->raw_string;
-    node->scopeNum=top_Scope()->num;
-    top_Scope()->table.push_back(node);
-    return node;
-}
-
-SymToken * ScopeManager::find_SymToken(const string & ident){
-    for(auto it=scopeStack.rbegin();it!=scopeStack.rend();it++){
-        Scope * scope=get_Spoce(*it);
-        for(auto & symbol:scope->table){
-            if(symbol->ident==ident) return symbol;
-        }
-    }
-    return nullptr;
-}
-
-FuncInfo * ScopeManager::make_FuncInfo(){
-    funcInfoPool.push_back(unique_ptr<FuncInfo>(new FuncInfo()));
-    return funcInfoPool.back().get();
-}
-
-bool ScopeManager::is_Global(){
-    return scopeStack.size()==1;
-}
-
-void ScopeManager::push_Scope(){
-    Scope * scope=make_Scope();
-    scopeStack.push_back(num);
-    scope->num=num++;
-}
-
-Scope * ScopeManager::top_Scope(){
-    return get_Spoce(scopeStack.back());
-}
-
-Scope * ScopeManager::get_Spoce(int num){
-    return scopePool[num].get();
-}
-
-void ScopeManager::pop_Scope(){
-    scopeStack.pop_back();
-}
-
-SymToken * ScopeManager::make_SymToken(SymTokenKind kind){
-    SymTokenPool.push_back(unique_ptr<SymToken>(new SymToken()));
-    SymToken * node=SymTokenPool.back().get();
-    node->type=kind;
-    return node;
-}
-
-Scope * ScopeManager::make_Scope(){
-    scopePool.push_back(unique_ptr<Scope>(new Scope()));
-    Scope * scope=scopePool.back().get();
-    return scope;
-}
-
 Semantic::Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController):
     parTreeRoot(parTreeRoot),
     symTokenList(symTokenList),
     errorController(errorController),
-    scopeManager(errorController)
+    symbolManager(errorController)
 {
 }
 
@@ -125,7 +52,7 @@ const void Semantic::visit_VarDef(const ParToken * node,SemanticCtx ctx,const De
     dctx.isArray=find_leaf(node,LBRACK)!=nullptr;
     const LexToken * ident=find_leaf(node,IDENFR);
     SymTokenKind type=make_VarDecl_SymKind(dctx);
-    SymToken * symbol=scopeManager.insert_SymToken(type,ident,dctx.base,monostate());
+    SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,monostate());
     if(symbol!=nullptr) symTokenList.push_back(*symbol);
     const ParToken * constExp=find_child(node,ConstExp);
     if(constExp!=nullptr){
@@ -159,7 +86,7 @@ const void Semantic::visit_InitVal(const ParToken * node,SemanticCtx ctx,const D
         if(value.type!=base){
             errorController->register_error(SEM_TYPE_MISMATCH,get_Line(ch));
         }
-        if((declCtx.isConst||declCtx.isStatic||scopeManager.is_Global())&&!value.isConst){
+        if((declCtx.isConst||declCtx.isStatic||symbolManager.is_Global())&&!value.isConst){
             errorController->register_error(SEM_TYPE_MISMATCH,get_Line(ch));
         }
     }
@@ -167,18 +94,18 @@ const void Semantic::visit_InitVal(const ParToken * node,SemanticCtx ctx,const D
 
 const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool isMain){
     SymTokenKind type=IntFunc;
-    FuncInfo * fi=scopeManager.make_FuncInfo();
+    FuncInfo * fi=symbolManager.make_FuncInfo();
     if(!isMain){
         DeclCtx dctx;
         const ParToken * Btp=find_child(node,FuncType);
         dctx.base=Btp->childs[0]->lexToken->tokenType;
         type=make_FuncDecl_SymKind(dctx);
         const LexToken * ident=find_leaf(node,IDENFR);
-        SymToken * symbol=scopeManager.insert_SymToken(type,ident,dctx.base,fi);
+        SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,fi);
         if(symbol!=nullptr) symTokenList.push_back(*symbol);
     }
     ctx.returnVal=type;
-    scopeManager.push_Scope();
+    symbolManager.push_Scope();
     const ParToken * FFPs=find_child(node,FuncFParams);
     if(FFPs!=nullptr){
         for(auto & FFP:FFPs->childs){
@@ -192,7 +119,7 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
             SymTokenKind paramType=make_VarDecl_SymKind(dctx);
             fi->params.push_back(paramType);
             const LexToken * ident=find_leaf(FFP,IDENFR);
-            SymToken * symbol=scopeManager.insert_SymToken(paramType,ident,dctx.base,monostate());
+            SymToken * symbol=symbolManager.insert_SymToken(paramType,ident,dctx.base,monostate());
             if(symbol!=nullptr) symTokenList.push_back(*symbol);
         }
     }
@@ -213,13 +140,13 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
             errorController->register_error(SEM_FN_RET_MISS,find_leaf(blk,RBRACE)->line_num);
         }
     }
-    scopeManager.pop_Scope();
+    symbolManager.pop_Scope();
 }
 
 const void Semantic::visit_Block(const ParToken * node,SemanticCtx ctx){
-    scopeManager.push_Scope();
+    symbolManager.push_Scope();
     visit_Block_Inside(node,ctx);
-    scopeManager.pop_Scope();
+    symbolManager.pop_Scope();
 }
 
 const void Semantic::visit_Block_Inside(const ParToken * node,SemanticCtx ctx){
@@ -276,7 +203,7 @@ const void Semantic::visit_AssignStmt(const ParToken * node,SemanticCtx ctx){
     ExprInfo left=visit_LVal(lval,ctx);
     ExprInfo right=visit_Exp(find_child(node,Exp),ctx);
     const LexToken * ident=find_leaf(lval,IDENFR);
-    SymToken * symbol=scopeManager.find_SymToken(ident->raw_string);
+    SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
     if(symbol!=nullptr&&is_Const(symbol->type)){
         errorController->register_error(SEM_CONST_ASSIGN,ident->line_num);
     }
@@ -437,7 +364,7 @@ ExprInfo Semantic::visit_FuncCall(const ParToken * node,SemanticCtx ctx){
         runtimeInfo.params={CharArray};
         fi=&runtimeInfo;
     }else{
-        SymToken * symbol=scopeManager.find_SymToken(ident->raw_string);
+        SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
         if(symbol==nullptr){
             errorController->register_error(SEM_IDENT_UNDEF,ident->line_num);
             return {STK_COUNT,false};
@@ -528,7 +455,7 @@ ExprInfo Semantic::visit_BinaryExp(const ParToken * node,SemanticCtx ctx){
 
 ExprInfo Semantic::visit_LVal(const ParToken * node,SemanticCtx ctx){
     const LexToken * ident=find_leaf(node,IDENFR);
-    SymToken * symbol=scopeManager.find_SymToken(ident->raw_string);
+    SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
     const ParToken * index=find_child(node,Exp);
     ExprInfo indexInfo={STK_COUNT,false};
     if(index!=nullptr) indexInfo=visit_Exp(index,ctx);

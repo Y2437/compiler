@@ -1,0 +1,43 @@
+#ifndef COMPILER_SYMBOLMANAGER_H
+#define COMPILER_SYMBOLMANAGER_H
+
+#include "../config/enums.h"
+#include "../config/structs.h"
+#include "../error/errorController.h"
+#include <memory>
+
+class SymbolManager{
+    public:
+        class ScopeManager{
+            public:
+                ScopeManager();
+                bool is_Global();
+                void push_Scope();
+                Scope * top_Scope();
+                Scope * get_Spoce(int num);
+                void pop_Scope();
+                SymToken * find_SymToken(const string & ident);
+            private:
+                int num;
+                vector<int > scopeStack;
+                vector<unique_ptr<Scope>> scopePool;
+                Scope * make_Scope();
+        };
+        SymbolManager(ErrorController * errorController);
+        SymToken * insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo);
+        SymToken * find_SymToken(const string & ident);
+        FuncInfo * make_FuncInfo();
+        bool is_Global();
+        void push_Scope();
+        Scope * top_Scope();
+        Scope * get_Spoce(int num);
+        void pop_Scope();
+    private:
+        ErrorController * errorController;
+        ScopeManager scopeManager;
+        vector<unique_ptr<SymToken>> SymTokenPool;
+        vector<unique_ptr<FuncInfo>> funcInfoPool;
+        SymToken * make_SymToken(SymTokenKind kind);
+};
+
+#endif

@@ -2,11 +2,11 @@
 #define COMPILER_MANAGER_H
 
 #include "../error/errorController.h"
-#include "../lexer/lexer.h"
+#include "../frontend/lexer.h"
 #include "../config/enums.h"
 #include "../config/structs.h"
-#include "../parser/parser.h"
-#include "../sema/semantic.h"
+#include "../frontend/parser.h"
+#include "../midend/semantic.h"
 #include "outputManager.h"
 using namespace std;
 class CompilerManager{

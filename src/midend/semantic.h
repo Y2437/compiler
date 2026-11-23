@@ -4,6 +4,7 @@
 #include "../config/enums.h"
 #include "../config/structs.h"
 #include "../error/errorController.h"
+#include "symbolManager.h"
 #include <memory>
 #include <set>
 
@@ -26,28 +27,6 @@ struct ExprInfo{
     bool isConst;
 };
 
-class ScopeManager{
-    public:
-        ScopeManager(ErrorController * errorController);
-        SymToken * insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo);
-        SymToken * find_SymToken(const string & ident);
-        FuncInfo * make_FuncInfo();
-        bool is_Global();
-        void push_Scope();
-        Scope * top_Scope();
-        Scope * get_Spoce(int num);
-        void pop_Scope();
-    private:
-        ErrorController * errorController;
-        int num;
-        vector<int > scopeStack;
-        vector<unique_ptr<Scope>> scopePool;
-        vector<unique_ptr<SymToken>> SymTokenPool;
-        vector<unique_ptr<FuncInfo>> funcInfoPool;
-        SymToken * make_SymToken(SymTokenKind kind);
-        Scope * make_Scope();
-};
-
 class Semantic{
     public:
         Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController);
@@ -56,7 +35,7 @@ class Semantic{
         ParToken *& parTreeRoot;
         vector<SymToken> & symTokenList;
         ErrorController * errorController;
-        ScopeManager scopeManager;
+        SymbolManager symbolManager;
         const void visit_node(const ParToken * node,SemanticCtx ctx);
         const void visit_Decl(const ParToken * node,SemanticCtx ctx);
         const void visit_VarDef(const ParToken * node,SemanticCtx ctx,const DeclCtx & declCtx);
