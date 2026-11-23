@@ -47,6 +47,7 @@ class IRGenerator{
         IROperand visit_Exp(const ParToken * node);
         IROperand visit_BinaryExp(const ParToken * node);
         IROperand visit_LVal(const ParToken * node);
+        bool is_Array(SymTokenKind type);
         int get_NumberValue(const LexToken * token);
         const LexToken * find_leaf(const ParToken * node,LexTokenKind type);
         const ParToken * find_child(const ParToken * node,ParTokenKind type);

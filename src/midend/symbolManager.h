@@ -28,6 +28,7 @@ class SymbolManager{
         SymToken * find_SymToken(const string & ident);
         FuncInfo * make_FuncInfo();
         vector<SymToken> & get_symTokenList();
+        void insert_builtins();
         bool is_Global();
         void push_Scope();
         Scope * top_Scope();

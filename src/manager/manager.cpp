@@ -77,6 +77,7 @@ void CompilerManager::scan_ir(){
         report_error();
         return;
     }
+    symbolManager.insert_builtins();
     irGenerator.scan_ir(parTreeRoot);
 }
 void CompilerManager::debug_report_semantic(){

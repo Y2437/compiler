@@ -80,6 +80,31 @@ vector<SymToken> & SymbolManager::get_symTokenList(){
     return symTokenList;
 }
 
+void SymbolManager::insert_builtins(){
+    struct BuiltinInfo{
+        const char * ident;
+        SymTokenKind funcKind;
+        LexTokenKind baseType;
+        vector<SymTokenKind> params;
+    };
+    static const BuiltinInfo builtins[]={
+        {"main",      IntFunc,  INTTK,  {}},
+        {"get_int",   IntFunc,  INTTK,  {}},
+        {"get_char",  CharFunc, CHARTK, {}},
+        {"get_string",VoidFunc, VOIDTK, {CharArray,Int}},
+        {"put_int",   VoidFunc, VOIDTK, {Int}},
+        {"put_char",  VoidFunc, VOIDTK, {Char}},
+        {"put_string",VoidFunc, VOIDTK, {CharArray}},
+        {"printf",    VoidFunc, VOIDTK, {}},
+    };
+    for(auto & builtin:builtins){
+        FuncInfo * fi=make_FuncInfo();
+        fi->params=builtin.params;
+        LexToken ident{IDENFR,builtin.ident,0};
+        insert_SymToken(builtin.funcKind,&ident,builtin.baseType,fi);
+    }
+}
+
 bool SymbolManager::is_Global(){
     return scopeManager.is_Global();
 }

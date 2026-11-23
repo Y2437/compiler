@@ -177,6 +177,11 @@ IROperand IRGenerator::visit_LVal(const ParToken * node){
     return make_empty();
 }
 
+bool IRGenerator::is_Array(SymTokenKind type){
+    return type==IntArray||type==CharArray||type==ConstIntArray||type==ConstCharArray
+        ||type==StaticIntArray||type==StaticCharArray;
+}
+
 int IRGenerator::get_NumberValue(const LexToken * token){
     if(token->tokenType==INTCON) return stoi(token->raw_string);
     if(token->raw_string[1]!='\\') return token->raw_string[1];
