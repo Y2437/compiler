@@ -19,7 +19,7 @@ CompilerManager::CompilerManager(FILE * in):
          in(in),
          parTreeRoot(nullptr),
          symbolManager(&errorController),
-         semantic(parTreeRoot,symTokenList,&errorController,symbolManager)
+         semantic(parTreeRoot,&errorController,symbolManager)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -74,10 +74,10 @@ void CompilerManager::debug_report_semantic(){
         report_error();
         return;
     }
-    stable_sort(symTokenList.begin(),symTokenList.end(),[](const SymToken & left,const SymToken & right){
+    stable_sort(symbolManager.get_symTokenList().begin(),symbolManager.get_symTokenList().end(),[](const SymToken & left,const SymToken & right){
         return left.scopeNum<right.scopeNum;
     });
-    for(auto & symbol:symTokenList){
+    for(auto & symbol:symbolManager.get_symTokenList()){
         fprintf(outputManager.get_symbol_out(),"%d %s %s\n",symbol.scopeNum+1,
         symbol.ident.c_str(),SymTokenKindName(symbol.type));
     }

@@ -1,9 +1,8 @@
 #include "semantic.h"
 
 
-Semantic::Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController,SymbolManager & symbolManager):
+Semantic::Semantic(ParToken *& parTreeRoot,ErrorController * errorController,SymbolManager & symbolManager):
     parTreeRoot(parTreeRoot),
-    symTokenList(symTokenList),
     errorController(errorController),
     symbolManager(symbolManager)
 {
@@ -53,7 +52,6 @@ const void Semantic::visit_VarDef(const ParToken * node,SemanticCtx ctx,const De
     const LexToken * ident=find_leaf(node,IDENFR);
     SymTokenKind type=make_VarDecl_SymKind(dctx);
     SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,monostate());
-    if(symbol!=nullptr) symTokenList.push_back(*symbol);
     const ParToken * constExp=find_child(node,ConstExp);
     if(constExp!=nullptr){
         ExprInfo length=visit_Exp(constExp,ctx);
@@ -102,8 +100,7 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
         type=make_FuncDecl_SymKind(dctx);
         const LexToken * ident=find_leaf(node,IDENFR);
         SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,fi);
-        if(symbol!=nullptr) symTokenList.push_back(*symbol);
-    }
+        }
     ctx.returnVal=type;
     symbolManager.push_Scope();
     const ParToken * FFPs=find_child(node,FuncFParams);
@@ -120,8 +117,7 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
             fi->params.push_back(paramType);
             const LexToken * ident=find_leaf(FFP,IDENFR);
             SymToken * symbol=symbolManager.insert_SymToken(paramType,ident,dctx.base,monostate());
-            if(symbol!=nullptr) symTokenList.push_back(*symbol);
-        }
+                }
     }
     const ParToken * blk=find_child(node,Block);
     visit_Block_Inside(blk,ctx);

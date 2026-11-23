@@ -27,6 +27,7 @@ class SymbolManager{
         SymToken * insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo);
         SymToken * find_SymToken(const string & ident);
         FuncInfo * make_FuncInfo();
+        vector<SymToken> & get_symTokenList();
         bool is_Global();
         void push_Scope();
         Scope * top_Scope();
@@ -37,6 +38,7 @@ class SymbolManager{
         ScopeManager scopeManager;
         vector<unique_ptr<SymToken>> SymTokenPool;
         vector<unique_ptr<FuncInfo>> funcInfoPool;
+        vector<SymToken> symTokenList;
         SymToken * make_SymToken(SymTokenKind kind);
 };
 

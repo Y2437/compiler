@@ -63,6 +63,7 @@ SymToken * SymbolManager::insert_SymToken(SymTokenKind kind,const LexToken * ide
     node->ident=ident->raw_string;
     node->scopeNum=scopeManager.top_Scope()->num;
     scopeManager.top_Scope()->table.push_back(node);
+    symTokenList.push_back(*node);
     return node;
 }
 
@@ -73,6 +74,10 @@ SymToken * SymbolManager::find_SymToken(const string & ident){
 FuncInfo * SymbolManager::make_FuncInfo(){
     funcInfoPool.push_back(unique_ptr<FuncInfo>(new FuncInfo()));
     return funcInfoPool.back().get();
+}
+
+vector<SymToken> & SymbolManager::get_symTokenList(){
+    return symTokenList;
 }
 
 bool SymbolManager::is_Global(){

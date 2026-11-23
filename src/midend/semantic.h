@@ -29,11 +29,10 @@ struct ExprInfo{
 
 class Semantic{
     public:
-        Semantic(ParToken *& parTreeRoot,vector<SymToken> & symTokenList,ErrorController * errorController,SymbolManager & symbolManager);
+        Semantic(ParToken *& parTreeRoot,ErrorController * errorController,SymbolManager & symbolManager);
         void scan_semantic(const ParToken * parTreeRoot);
     private:
         ParToken *& parTreeRoot;
-        vector<SymToken> & symTokenList;
         ErrorController * errorController;
         SymbolManager & symbolManager;
         const void visit_node(const ParToken * node,SemanticCtx ctx);

@@ -13,7 +13,6 @@ using namespace std;
 class CompilerManager{
     private:
         vector<LexToken> lexTokenList;
-        vector<SymToken> symTokenList;
         ErrorController  errorController;
         Lexer  lexer;
         Parser parser;
