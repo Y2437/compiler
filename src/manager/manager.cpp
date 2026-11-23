@@ -19,7 +19,10 @@ CompilerManager::CompilerManager(FILE * in):
          in(in),
          parTreeRoot(nullptr),
          symbolManager(&errorController),
-         semantic(parTreeRoot,&errorController,symbolManager)
+         semantic(parTreeRoot,&errorController,symbolManager),
+         irCodeList(),
+         strList(),
+         irGenerator(parTreeRoot,symbolManager,irCodeList,strList)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -68,6 +71,13 @@ void CompilerManager::scan_parser(){
 }
 void CompilerManager::scan_semantic(){
     semantic.scan_semantic(parTreeRoot);
+}
+void CompilerManager::scan_ir(){
+    if(errorController.has_error()){
+        report_error();
+        return;
+    }
+    irGenerator.scan_ir(parTreeRoot);
 }
 void CompilerManager::debug_report_semantic(){
     if(errorController.has_error()){

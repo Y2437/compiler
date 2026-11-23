@@ -8,6 +8,7 @@
 #include "../frontend/parser.h"
 #include "../midend/semantic.h"
 #include "../midend/symbolManager.h"
+#include "../midend/irGenerator.h"
 #include "outputManager.h"
 using namespace std;
 class CompilerManager{
@@ -21,6 +22,9 @@ class CompilerManager{
         ParToken * parTreeRoot;
         SymbolManager symbolManager;
         Semantic semantic;
+        vector<IRCode> irCodeList;
+        vector<string> strList;
+        IRGenerator irGenerator;
         void report_parser_tool(ParToken * node);
     public:
         CompilerManager(FILE * in);
@@ -31,6 +35,7 @@ class CompilerManager{
         void scan_lexer();
         void scan_parser();
         void scan_semantic();
+        void scan_ir();
         void debug_report_parser();
         void debug_report_semantic();
         void debug_draw_AST();

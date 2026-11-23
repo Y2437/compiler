@@ -1,9 +1,10 @@
 #include "irGenerator.h"
 
-IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList):
+IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList,vector<string> & strList):
     parTreeRoot(parTreeRoot),
     symbolManager(symbolManager),
     irCodeList(irCodeList),
+    strList(strList),
     tempCount(0),
     labelCount(0)
 {
@@ -11,10 +12,6 @@ IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,v
 
 void IRGenerator::scan_ir(const ParToken * parTreeRoot){
     visit_node(parTreeRoot);
-}
-
-vector<string> & IRGenerator::get_strList(){
-    return strList;
 }
 
 void IRGenerator::emit(IRTokenKind op,IROperand result,IROperand left,IROperand right){

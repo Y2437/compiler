@@ -7,14 +7,13 @@
 
 class IRGenerator{
     public:
-        IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList);
+        IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList,vector<string> & strList);
         void scan_ir(const ParToken * parTreeRoot);
-        vector<string> & get_strList();
     private:
         ParToken *& parTreeRoot;
         SymbolManager & symbolManager;
         vector<IRCode> & irCodeList;
-        vector<string> strList;
+        vector<string> & strList;
         int tempCount;
         int labelCount;
 
