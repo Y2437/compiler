@@ -1,0 +1,45 @@
+#ifndef COMPILER_IRGENERATOR_H
+#define COMPILER_IRGENERATOR_H
+
+#include "../config/enums.h"
+#include "../config/structs.h"
+#include "symbolManager.h"
+
+class IRGenerator{
+    public:
+        IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList);
+        void scan_ir(const ParToken * parTreeRoot);
+    private:
+        ParToken *& parTreeRoot;
+        SymbolManager & symbolManager;
+        vector<IRCode> & irCodeList;
+        int tempCount;
+
+        void emit(IRTokenKind op,IROperand result,IROperand left,IROperand right);
+        IROperand new_temp();
+        IROperand make_empty();
+        IROperand make_symbol(SymToken * symbol);
+        IROperand make_imm(int value);
+
+        void visit_node(const ParToken * node);
+        void visit_Decl(const ParToken * node);
+        void visit_VarDef(const ParToken * node,LexTokenKind base,bool isConst,bool isStatic);
+        void visit_InitVal(const ParToken * node,SymToken * symbol);
+        void visit_FuncDef(const ParToken * node,bool isMain);
+        void visit_Block(const ParToken * node);
+        void visit_Block_Inside(const ParToken * node);
+        void visit_Stmt(const ParToken * node);
+        void visit_AssignStmt(const ParToken * node);
+        void visit_ExpStmt(const ParToken * node);
+        void visit_ReturnStmt(const ParToken * node);
+        void visit_PrintfStmt(const ParToken * node);
+        IROperand visit_FuncCall(const ParToken * node);
+        IROperand visit_Exp(const ParToken * node);
+        IROperand visit_BinaryExp(const ParToken * node);
+        IROperand visit_LVal(const ParToken * node);
+        int get_NumberValue(const LexToken * token);
+        const LexToken * find_leaf(const ParToken * node,LexTokenKind type);
+        const ParToken * find_child(const ParToken * node,ParTokenKind type);
+};
+
+#endif

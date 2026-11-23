@@ -68,5 +68,25 @@ struct Scope{
     int num;
     vector<SymToken *> table;
 };
+
+enum IROperandKind{
+    IROperandEmpty,
+    IROperandSymbol,
+    IROperandTemp,
+    IROperandImm
+};
+
+struct IROperand{
+    IROperandKind kind;
+    SymToken * symbol;
+    int value;
+};
+
+struct IRCode{
+    IRTokenKind op;
+    IROperand result;
+    IROperand left;
+    IROperand right;
+};
 #endif
 
