@@ -58,7 +58,6 @@ struct FuncInfo{
 
 struct SymToken{
     string ident;
-    LexTokenKind baseType;//INTTK ,CHARTK, VOIDTK
     SymTokenKind type;
     int scopeNum;
     variant<monostate,FuncInfo *> exInfo;

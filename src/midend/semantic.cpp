@@ -51,7 +51,7 @@ const void Semantic::visit_VarDef(const ParToken * node,SemanticCtx ctx,const De
     dctx.isArray=find_leaf(node,LBRACK)!=nullptr;
     const LexToken * ident=find_leaf(node,IDENFR);
     SymTokenKind type=make_VarDecl_SymKind(dctx);
-    SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,monostate());
+    SymToken * symbol=symbolManager.insert_SymToken(type,ident,monostate());
     const ParToken * constExp=find_child(node,ConstExp);
     if(constExp!=nullptr){
         ExprInfo length=visit_Exp(constExp,ctx);
@@ -99,7 +99,7 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
         dctx.base=Btp->childs[0]->lexToken->tokenType;
         type=make_FuncDecl_SymKind(dctx);
         const LexToken * ident=find_leaf(node,IDENFR);
-        SymToken * symbol=symbolManager.insert_SymToken(type,ident,dctx.base,fi);
+        SymToken * symbol=symbolManager.insert_SymToken(type,ident,fi);
         }
     ctx.returnVal=type;
     symbolManager.push_Scope();
@@ -116,7 +116,7 @@ const void Semantic::visit_FuncDef(const ParToken * node,SemanticCtx ctx,bool is
             SymTokenKind paramType=make_VarDecl_SymKind(dctx);
             fi->params.push_back(paramType);
             const LexToken * ident=find_leaf(FFP,IDENFR);
-            SymToken * symbol=symbolManager.insert_SymToken(paramType,ident,dctx.base,monostate());
+            SymToken * symbol=symbolManager.insert_SymToken(paramType,ident,monostate());
                 }
     }
     const ParToken * blk=find_child(node,Block);

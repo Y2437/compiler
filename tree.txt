@@ -93,6 +93,35 @@
    ├──RPARENT())
    └──<Block>
       ├──LBRACE({)
+      ├──<BlockItem>─<Decl>─<ConstDecl>
+                            ├──CONSTTK(const)
+                            ├──<BType>─INTTK(int)
+                            ├──<ConstDef>
+                               ├──IDENFR(a)
+                               ├──ASSIGN(=)
+                               └──<ConstInitVal>─<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(12312)
+                            └──SEMICN(;)
+      ├──<BlockItem>─<Decl>─<ConstDecl>
+                            ├──CONSTTK(const)
+                            ├──<BType>─INTTK(int)
+                            └──<ConstDef>
+                               ├──IDENFR(a)
+                               ├──LBRACK([)
+                               ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(10)
+                               ├──RBRACK(])
+                               ├──ASSIGN(=)
+                               └──<ConstInitVal>
+                                  ├──LBRACE({)
+                                  ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(1)
+                                  ├──COMMA(,)
+                                  ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(2)
+                                  ├──COMMA(,)
+                                  ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(34)
+                                  ├──COMMA(,)
+                                  ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(5)
+                                  ├──COMMA(,)
+                                  ├──<ConstExp>─<AddExp>─<MulExp>─<UnaryExp>─<PrimaryExp>─<Number>─INTCON(6)
+                                  └──RBRACE(})
       ├──<BlockItem>─<Decl>─<VarDecl>
                             ├──<BType>─CHARTK(char)
                             ├──<VarDef>

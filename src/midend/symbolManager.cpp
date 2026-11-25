@@ -50,7 +50,7 @@ SymbolManager::SymbolManager(ErrorController * errorController):
 {
 }
 
-SymToken * SymbolManager::insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo){
+SymToken * SymbolManager::insert_SymToken(SymTokenKind kind,const LexToken * ident,variant<monostate,FuncInfo *> exInfo){
     for(auto & symbol:scopeManager.top_Scope()->table){
         if(symbol->ident==ident->raw_string){
             errorController->register_error(SEM_IDENT_REDEF,ident->line_num);
@@ -58,7 +58,6 @@ SymToken * SymbolManager::insert_SymToken(SymTokenKind kind,const LexToken * ide
         }
     }
     SymToken * node=make_SymToken(kind);
-    node->baseType=baseType;
     node->exInfo=exInfo;
     node->ident=ident->raw_string;
     node->scopeNum=scopeManager.top_Scope()->num;
@@ -84,24 +83,23 @@ void SymbolManager::insert_builtins(){
     struct BuiltinInfo{
         const char * ident;
         SymTokenKind funcKind;
-        LexTokenKind baseType;
         vector<SymTokenKind> params;
     };
     static const BuiltinInfo builtins[]={
-        {"main",      IntFunc,  INTTK,  {}},
-        {"get_int",   IntFunc,  INTTK,  {}},
-        {"get_char",  CharFunc, CHARTK, {}},
-        {"get_string",VoidFunc, VOIDTK, {CharArray,Int}},
-        {"put_int",   VoidFunc, VOIDTK, {Int}},
-        {"put_char",  VoidFunc, VOIDTK, {Char}},
-        {"put_string",VoidFunc, VOIDTK, {CharArray}},
-        {"printf",    VoidFunc, VOIDTK, {}},
+        {"main",      IntFunc,  {}},
+        {"get_int",   IntFunc,  {}},
+        {"get_char",  CharFunc, {}},
+        {"get_string",VoidFunc, {CharArray,Int}},
+        {"put_int",   VoidFunc, {Int}},
+        {"put_char",  VoidFunc, {Char}},
+        {"put_string",VoidFunc, {CharArray}},
+        {"printf",    VoidFunc, {}},
     };
     for(auto & builtin:builtins){
         FuncInfo * fi=make_FuncInfo();
         fi->params=builtin.params;
         LexToken ident{IDENFR,builtin.ident,0};
-        insert_SymToken(builtin.funcKind,&ident,builtin.baseType,fi);
+        insert_SymToken(builtin.funcKind,&ident,fi);
     }
 }
 

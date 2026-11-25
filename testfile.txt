@@ -10,6 +10,8 @@ int count_upper(char s[]) {
     return cnt;
 }
 int main() {
+    const int  a =12312;
+    const int a[10]={1,2,34,5,6}
     char line[32];
     get_string(line, 32);
     put_string(line);

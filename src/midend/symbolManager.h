@@ -24,7 +24,7 @@ class SymbolManager{
                 Scope * make_Scope();
         };
         SymbolManager(ErrorController * errorController);
-        SymToken * insert_SymToken(SymTokenKind kind,const LexToken * ident,LexTokenKind baseType,variant<monostate,FuncInfo *> exInfo);
+        SymToken * insert_SymToken(SymTokenKind kind,const LexToken * ident,variant<monostate,FuncInfo *> exInfo);
         SymToken * find_SymToken(const string & ident);
         FuncInfo * make_FuncInfo();
         vector<SymToken> & get_symTokenList();
