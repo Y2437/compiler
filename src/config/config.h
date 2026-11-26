@@ -5,6 +5,7 @@
 #define OUTPUT_LEXER "lexer.txt"
 #define OUTPUT_SYMBOL "symbol.txt"
 #define OUTPUT_TREE "tree.txt"
+#define OUTPUT_IR "ir.txt"
 #include <cstdio>
 inline FILE* in = ONLINE_JUDGE ? fopen("testfile.txt", "r") : stdin;
 

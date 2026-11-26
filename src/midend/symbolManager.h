@@ -12,6 +12,7 @@ class SymbolManager{
             public:
                 ScopeManager();
                 bool is_Global();
+                void reset_Scope();
                 void push_Scope();
                 Scope * top_Scope();
                 Scope * get_Spoce(int num);
@@ -30,6 +31,7 @@ class SymbolManager{
         vector<SymToken> & get_symTokenList();
         void insert_builtins();
         bool is_Global();
+        void reset_Scope();
         void push_Scope();
         Scope * top_Scope();
         Scope * get_Spoce(int num);

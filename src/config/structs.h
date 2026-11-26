@@ -63,6 +63,8 @@ struct SymToken{
     SymTokenKind type;
     int scopeNum;
     variant<monostate,FuncInfo *> exInfo;
+    vector<int> constValues;
+    int arrayLength=0;
 };
 
 struct Scope{

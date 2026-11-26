@@ -9,6 +9,7 @@ class IRGenerator{
     public:
         IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList,vector<string> & strList);
         void scan_ir(const ParToken * parTreeRoot);
+        void report_ir(FILE * out);
     private:
         ParToken *& parTreeRoot;
         SymbolManager & symbolManager;
@@ -16,6 +17,8 @@ class IRGenerator{
         vector<string> & strList;
         int tempCount;
         int labelCount;
+        vector<IROperand> breakStack;
+        vector<IROperand> continueStack;
 
         void emit(IRTokenKind op,IROperand result,IROperand left,IROperand right);
         IROperand new_temp(SymTokenKind type);
@@ -35,6 +38,7 @@ class IRGenerator{
         void visit_Stmt(const ParToken * node);
         void visit_AssignStmt(const ParToken * node);
         void visit_ExpStmt(const ParToken * node);
+        void visit_Cond(const ParToken * node,IROperand falseLabel);
         void visit_IfStmt(const ParToken * node);
         void visit_WhileStmt(const ParToken * node);
         void visit_SwitchStmt(const ParToken * node);

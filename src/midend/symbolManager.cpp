@@ -10,7 +10,15 @@ bool SymbolManager::ScopeManager::is_Global(){
     return scopeStack.size()==1;
 }
 
+void SymbolManager::ScopeManager::reset_Scope(){
+    num=1;
+}
+
 void SymbolManager::ScopeManager::push_Scope(){
+    if(num<(int)scopePool.size()){
+        scopeStack.push_back(num++);
+        return;
+    }
     Scope * scope=make_Scope();
     scopeStack.push_back(num);
     scope->num=num++;
@@ -105,6 +113,10 @@ void SymbolManager::insert_builtins(){
 
 bool SymbolManager::is_Global(){
     return scopeManager.is_Global();
+}
+
+void SymbolManager::reset_Scope(){
+    scopeManager.reset_Scope();
 }
 
 void SymbolManager::push_Scope(){

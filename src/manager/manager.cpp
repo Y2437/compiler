@@ -80,6 +80,11 @@ void CompilerManager::scan_ir(){
     symbolManager.insert_builtins();
     irGenerator.scan_ir(parTreeRoot);
 }
+
+void CompilerManager::report_ir(){
+    irGenerator.report_ir(outputManager.get_ir_out());
+}
+
 void CompilerManager::debug_report_semantic(){
     if(errorController.has_error()){
         report_error();

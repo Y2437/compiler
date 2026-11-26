@@ -6,7 +6,8 @@ OutputManager::OutputManager():
     lexer_out(stdout),
     parser_out(stdout),
     symbol_out(stdout),
-    tree_out(stdout)
+    tree_out(stdout),
+    ir_out(stdout)
 {
     if(ONLINE_JUDGE){
         err=fopen("error.txt","w");
@@ -14,6 +15,7 @@ OutputManager::OutputManager():
         parser_out=fopen(OUTPUT_PARSER,"w");
         symbol_out=fopen(OUTPUT_SYMBOL,"w");
         tree_out=fopen(OUTPUT_TREE,"w");
+        ir_out=fopen(OUTPUT_IR,"w");
     }
 }
 OutputManager::~OutputManager(){
@@ -23,6 +25,7 @@ OutputManager::~OutputManager(){
         if(parser_out) fclose(parser_out);
         if(symbol_out) fclose(symbol_out);
         if(tree_out) fclose(tree_out);
+        if(ir_out) fclose(ir_out);
     }
 }
 FILE * OutputManager::get_error_out(){
@@ -39,4 +42,7 @@ FILE * OutputManager::get_symbol_out(){
 }
 FILE * OutputManager::get_tree_out(){
     return tree_out;
+}
+FILE * OutputManager::get_ir_out(){
+    return ir_out;
 }

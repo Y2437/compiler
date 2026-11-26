@@ -14,12 +14,14 @@ class OutputManager{
         FILE * get_parser_out();
         FILE * get_symbol_out();
         FILE * get_tree_out();
+        FILE * get_ir_out();
     private:
         FILE * err;
         FILE * lexer_out;
         FILE * parser_out;
         FILE * symbol_out;
         FILE * tree_out;
+        FILE * ir_out;
 };
 
 #endif

@@ -1,0 +1,53 @@
+func int count_upper
+para char s
+var int i
+i = 0
+var int cnt
+cnt = 0
+L0:
+var char #t0
+#t0 = s[i]
+cmp #t0, 0
+beq L1
+var char #t1
+#t1 = s[i]
+cmp #t1, 65
+blt L2
+var char #t2
+#t2 = s[i]
+cmp #t2, 90
+bgt L2
+var int #t3
+#t3 = cnt + 1
+cnt = #t3
+L2:
+var int #t4
+#t4 = i + 1
+i = #t4
+goto L0
+L1:
+ret cnt
+func int main
+const int a
+a = 12312
+const int a
+a = 1
+arr char line[32]
+push line
+push 32
+call get_string
+push line
+call put_string
+push s0
+call printf
+push line
+call count_upper
+var int #t5
+#t5 = RET
+var int #t6
+#t6 = #t5 + 2
+push #t6
+call put_int
+push s1
+call printf
+ret 0

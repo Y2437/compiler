@@ -71,12 +71,155 @@ IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,v
     irCodeList(irCodeList),
     strList(strList),
     tempCount(0),
-    labelCount(0)
+    labelCount(0),
+    breakStack(),
+    continueStack()
 {
 }
 
 void IRGenerator::scan_ir(const ParToken * parTreeRoot){
+    symbolManager.reset_Scope();
     visit_node(parTreeRoot);
+}
+
+void IRGenerator::report_ir(FILE * out){
+    auto print_operand=[out](const IROperand & operand){
+        if(operand.kind==IROperandSymbol) fprintf(out,"%s",operand.symbol->ident.c_str());
+        else if(operand.kind==IROperandImm) fprintf(out,"%d",operand.value);
+    };
+    auto print_type=[out](const SymToken * symbol){
+        fprintf(out,"%s",SymTokenKindTypeName(symbol->type));
+    };
+    for(const auto & code:irCodeList){
+        switch(code.op){
+            case IrAdd:
+            case IrSub:
+            case IrMul:
+            case IrDiv:
+            case IrMod:
+                print_operand(code.result);
+                fprintf(out," = ");
+                print_operand(code.left);
+                fprintf(out," %s ",IRTokenKindName(code.op));
+                print_operand(code.right);
+                fprintf(out,"\n");
+                break;
+            case IrNeg:
+            case IrNot:
+                print_operand(code.result);
+                fprintf(out," = %s",IRTokenKindName(code.op));
+                print_operand(code.left);
+                fprintf(out,"\n");
+                break;
+            case IrCast:
+                print_operand(code.result);
+                fprintf(out," = (%s) ",code.right.value==Char?"char":"int");
+                print_operand(code.left);
+                fprintf(out,"\n");
+                break;
+            case IrAssign:
+                print_operand(code.result);
+                fprintf(out," = ");
+                print_operand(code.left);
+                fprintf(out,"\n");
+                break;
+            case IrFunc:
+                fprintf(out,"func ");
+                print_type(code.result.symbol);
+                fprintf(out," ");
+                print_operand(code.result);
+                fprintf(out,"\n");
+                break;
+            case IrPara:
+                fprintf(out,"para ");
+                print_type(code.result.symbol);
+                fprintf(out," ");
+                print_operand(code.result);
+                fprintf(out,"\n");
+                break;
+            case IrPush:
+                fprintf(out,"push ");
+                if(code.left.kind==IROperandImm&&code.left.type==STK_COUNT){
+                    fprintf(out,"s%d",code.left.value);
+                }else{
+                    print_operand(code.left);
+                }
+                fprintf(out,"\n");
+                break;
+            case IrCall:
+                fprintf(out,"call ");
+                print_operand(code.left);
+                fprintf(out,"\n");
+                break;
+            case IrLoadRet:
+                print_operand(code.result);
+                fprintf(out," = RET\n");
+                break;
+            case IrRet:
+                fprintf(out,"ret");
+                if(code.left.kind!=IROperandEmpty){
+                    fprintf(out," ");
+                    print_operand(code.left);
+                }
+                fprintf(out,"\n");
+                break;
+            case IrVar:
+            case IrConst:
+                fprintf(out,"%s ",code.op==IrVar?"var":"const");
+                print_type(code.result.symbol);
+                fprintf(out," ");
+                print_operand(code.result);
+                fprintf(out,"\n");
+                break;
+            case IrLabel:
+                fprintf(out,"L%d:\n",code.result.value);
+                break;
+            case IrCmp:
+                fprintf(out,"cmp ");
+                print_operand(code.left);
+                fprintf(out,", ");
+                print_operand(code.right);
+                fprintf(out,"\n");
+                break;
+            case IrBeq:
+            case IrBne:
+            case IrBlt:
+            case IrBle:
+            case IrBgt:
+            case IrBge:
+            case IrGoto:
+                fprintf(out,"%s L%d\n",IRTokenKindName(code.op),code.left.value);
+                break;
+            case IrArrStore:
+                print_operand(code.result);
+                fprintf(out,"[");
+                print_operand(code.left);
+                fprintf(out,"] = ");
+                print_operand(code.right);
+                fprintf(out,"\n");
+                break;
+            case IrArr:
+                fprintf(out,"arr ");
+                print_type(code.result.symbol);
+                fprintf(out," ");
+                print_operand(code.result);
+                fprintf(out,"[%d]\n",code.left.value);
+                break;
+            case IrArrLoad:
+                print_operand(code.result);
+                fprintf(out," = ");
+                print_operand(code.left);
+                fprintf(out,"[");
+                print_operand(code.right);
+                fprintf(out,"]\n");
+                break;
+            case IrStr:
+                fprintf(out,"str s%d %s\n",code.result.value,strList[code.result.value].c_str());
+                break;
+            default:
+                break;
+        }
+    }
 }
 
 void IRGenerator::emit(IRTokenKind op,IROperand result,IROperand left,IROperand right){
@@ -98,12 +241,12 @@ IROperand IRGenerator::new_temp(SymTokenKind type){
 }
 
 IROperand IRGenerator::new_label(){
-    return {IROperandImm,nullptr,labelCount++};
+    return {IROperandImm,nullptr,labelCount++,STK_COUNT};
 }
 
 IROperand IRGenerator::new_str(const string & str){
     strList.push_back(str);
-    return {IROperandImm,nullptr,(int)strList.size()-1};
+    return {IROperandImm,nullptr,(int)strList.size()-1,STK_COUNT};
 }
 
 IROperand IRGenerator::make_empty(){
@@ -158,14 +301,25 @@ void IRGenerator::visit_VarDef(const ParToken * node){
             emit(IrVar,make_symbol(symbol),make_empty(),make_empty());
         }
         if(initVal){
-            IROperand value=visit_Exp(find_child(initVal,Exp));
+            const ParToken * exp=find_child(initVal,Exp);
+            if(exp==nullptr) exp=find_child(initVal,ConstExp);
+            bool compileTime=is_Const(symbol)||is_Static(symbol)||symbolManager.is_Global();
+            IROperand value;
+            if(compileTime){
+                value=make_imm(get_ConstExpValue(exp),get_ValueType(symbol->type));
+            }else{
+                value=visit_Exp(exp);
+            }
+            if(is_Const(symbol)) symbol->constValues={value.value};
             emit(IrAssign,make_symbol(symbol),value,make_empty());
         }
     }else{
-        int length =get_ConstExpValue(find_child(node,ConstExp));
+        int length=get_ConstExpValue(find_child(node,ConstExp));
+        symbol->arrayLength=length;
+        if(is_Const(symbol)) symbol->constValues.assign(length,0);
         emit(IrArr,make_symbol(symbol),make_imm(length),make_empty());
         if(initVal){
-            visit_InitVal(initVal,symbol);   
+            visit_InitVal(initVal,symbol);
         }
     }
 }
@@ -173,33 +327,60 @@ void IRGenerator::visit_VarDef(const ParToken * node){
 void IRGenerator::visit_InitVal(const ParToken * node,SymToken * symbol){  //字符串或者数组,表达式已经处理了啊
     const LexToken * str=find_leaf(node,STRCON);
     if(str){ //字符串
+        if(is_Const(symbol)){
+            size_t pos=1;
+            size_t index=0;
+            while(pos+1<str->raw_string.size()&&index<symbol->constValues.size()){
+                size_t length=str->raw_string[pos]=='\\'?2:1;
+                LexToken token{CHARCON,str->raw_string.substr(pos-1,length+1),0};
+                symbol->constValues[index++]=get_NumberValue(&token);
+                pos+=length;
+            }
+        }
         IROperand id = new_str(str->raw_string);
         emit(IrStr,id,make_symbol(symbol),make_empty());
     }else{
         int index=0;
-        for (auto & ch : node->childs)
-        {
-            if(node->type==Exp){
-                IROperand value=visit_Exp(find_child(node,Exp));
-                emit(IrArrStore,make_symbol(symbol),make_imm(index),value);
-                index++;
+        bool compileTime=is_Const(symbol)||is_Static(symbol)||symbolManager.is_Global();
+        for(auto & ch:node->childs){
+            if(ch->type!=Exp&&ch->type!=ConstExp) continue;
+            IROperand value;
+            if(compileTime){
+                value=make_imm(get_ConstExpValue(ch),get_ValueType(symbol->type)==IntArray?Int:Char);
+            }else{
+                value=visit_Exp(ch);
             }
+            if(is_Const(symbol)&&index<(int)symbol->constValues.size()){
+                symbol->constValues[index]=value.value;
+            }
+            emit(IrArrStore,make_symbol(symbol),make_imm(index),value);
+            index++;
+        }
+        SymTokenKind elementType=get_ValueType(symbol->type)==IntArray?Int:Char;
+        while(index<symbol->arrayLength){
+            IROperand value=make_imm(0,elementType);
+            emit(IrArrStore,make_symbol(symbol),make_imm(index),value);
+            index++;
         }
     }
 }
 
 void IRGenerator::visit_FuncDef(const ParToken * node,bool isMain){
-    string ident=isMain ? "Main": find_leaf(node,IDENFR)->raw_string;
-    SymToken * symbol =symbolManager.find_SymToken(ident);
+    string ident=isMain?"main":find_leaf(node,IDENFR)->raw_string;
+    SymToken * symbol=symbolManager.find_SymToken(ident);
     emit(IrFunc,make_symbol(symbol),make_empty(),make_empty());
-    const ParToken * FFPs=find_child(node ,FuncFParams);
+    symbolManager.push_Scope();
+    const ParToken * FFPs=find_child(node,FuncFParams);
     if(FFPs){
-        for (auto & FFP : FFPs->childs){
+        for(auto & FFP:FFPs->childs){
+            if(FFP->type!=FuncFParam) continue;
             const LexToken * ident=find_leaf(FFP,IDENFR);
-            SymToken * ffp_symbol = symbolManager.find_SymToken(ident->raw_string);
+            SymToken * ffp_symbol=symbolManager.find_SymToken(ident->raw_string);
             emit(IrPara,make_symbol(ffp_symbol),make_empty(),make_empty());
         }
     }
+    visit_Block_Inside(find_child(node,Block));
+    symbolManager.pop_Scope();
 }
 
 void IRGenerator::visit_Block(const ParToken * node){
@@ -263,8 +444,9 @@ void IRGenerator::visit_AssignStmt(const ParToken * node){
     SymToken * symbol =symbolManager.find_SymToken(ident);
     IROperand  result_exp = visit_Exp( find_child(node ,Exp));
     if(is_Array(symbol)){
-        const ParToken * exp = find_child(lval,Exp);
-        emit(IrArrStore,make_symbol(symbol),make_imm(get_ConstExpValue(exp)),result_exp);
+        const ParToken * exp=find_child(lval,Exp);
+        IROperand index=visit_Exp(exp);
+        emit(IrArrStore,make_symbol(symbol),index,result_exp);
     }else {
         emit(IrAssign,make_symbol(symbol),result_exp,make_empty());
     }
@@ -274,33 +456,186 @@ void IRGenerator::visit_ExpStmt(const ParToken * node){
     if(node->childs.size()==1) return; //只有分号没有表达式
     visit_Exp(find_child(node,Exp));
 }
+void IRGenerator::visit_Cond(const ParToken * node,IROperand falseLabel){
+    if(node->type==Cond){
+        visit_Cond(node->childs[0],falseLabel);
+        return;
+    }
+    if(node->type==LAndExp){
+        if(node->childs.size()==1){
+            visit_Cond(node->childs[0],falseLabel);
+            return;
+        }
+        visit_Cond(node->childs[0],falseLabel);
+        visit_Cond(node->childs[2],falseLabel);
+        return;
+    }
+    if(node->type==LOrExp){
+        if(node->childs.size()==1){
+            visit_Cond(node->childs[0],falseLabel);
+            return;
+        }
+        IROperand nextLabel=new_label();
+        IROperand trueLabel=new_label();
+        visit_Cond(node->childs[0],nextLabel);
+        emit(IrGoto,make_empty(),trueLabel,make_empty());
+        emit(IrLabel,nextLabel,make_empty(),make_empty());
+        visit_Cond(node->childs[2],falseLabel);
+        emit(IrLabel,trueLabel,make_empty(),make_empty());
+        return;
+    }
+    if((node->type==RelExp||node->type==EqExp)&&node->childs.size()==3){
+        IROperand left=visit_Exp(node->childs[0]);
+        IROperand right=visit_Exp(node->childs[2]);
+        IRTokenKind branch;
+        switch(node->childs[1]->lexToken->tokenType){
+            case LSS: branch=IrBge; break;
+            case GRE: branch=IrBle; break;
+            case LEQ: branch=IrBgt; break;
+            case GEQ: branch=IrBlt; break;
+            case EQL: branch=IrBne; break;
+            case NEQ: branch=IrBeq; break;
+            default: return;
+        }
+        emit(IrCmp,make_empty(),left,right);
+        emit(branch,make_empty(),falseLabel,make_empty());
+        return;
+    }
+    if((node->type==RelExp||node->type==EqExp)&&node->childs.size()==1){
+        visit_Cond(node->childs[0],falseLabel);
+        return;
+    }
+    IROperand value=visit_Exp(node);
+    emit(IrCmp,make_empty(),value,make_imm(0,value.type));
+    emit(IrBeq,make_empty(),falseLabel,make_empty());
+}
+
 void IRGenerator::visit_IfStmt(const ParToken * node){
-    
+    IROperand elseLabel=new_label();
+    visit_Cond(find_child(node,Cond),elseLabel);
+    vector<const ParToken *> statements;
+    for(auto & ch:node->childs){
+        if(ch->type==Stmt) statements.push_back(ch);
+    }
+    visit_Stmt(statements[0]);
+    if(statements.size()==2){
+        IROperand endLabel=new_label();
+        emit(IrGoto,make_empty(),endLabel,make_empty());
+        emit(IrLabel,elseLabel,make_empty(),make_empty());
+        visit_Stmt(statements[1]);
+        emit(IrLabel,endLabel,make_empty(),make_empty());
+    }else{
+        emit(IrLabel,elseLabel,make_empty(),make_empty());
+    }
 }
 
 void IRGenerator::visit_WhileStmt(const ParToken * node){
+    IROperand beginLabel=new_label();
+    IROperand endLabel=new_label();
+    emit(IrLabel,beginLabel,make_empty(),make_empty());
+    visit_Cond(find_child(node,Cond),endLabel);
+    breakStack.push_back(endLabel);
+    continueStack.push_back(beginLabel);
+    for(auto & ch:node->childs){
+        if(ch->type==Stmt) visit_Stmt(ch);
+    }
+    continueStack.pop_back();
+    breakStack.pop_back();
+    emit(IrGoto,make_empty(),beginLabel,make_empty());
+    emit(IrLabel,endLabel,make_empty(),make_empty());
 }
 
 void IRGenerator::visit_SwitchStmt(const ParToken * node){
+    IROperand value=visit_Exp(find_child(node,Exp));
+    IROperand endLabel=new_label();
+    IROperand defaultLabel=make_empty();
+    vector<const ParToken *> cases;
+    vector<IROperand> caseLabels;
+    bool hasDefault=false;
+    for(auto & ch:node->childs){
+        if(ch->type!=CaseStmt) continue;
+        cases.push_back(ch);
+        caseLabels.push_back(new_label());
+        const ParToken * number=find_child(ch,Number);
+        if(number==nullptr){
+            defaultLabel=caseLabels.back();
+            hasDefault=true;
+            continue;
+        }
+        const LexToken * token=number->childs[0]->lexToken;
+        SymTokenKind type=token->tokenType==INTCON?Int:Char;
+        emit(IrCmp,make_empty(),value,make_imm(get_NumberValue(token),type));
+        emit(IrBeq,make_empty(),caseLabels.back(),make_empty());
+    }
+    emit(IrGoto,make_empty(),hasDefault?defaultLabel:endLabel,make_empty());
+    breakStack.push_back(endLabel);
+    for(size_t i=0;i<cases.size();i++){
+        emit(IrLabel,caseLabels[i],make_empty(),make_empty());
+        visit_CaseStmt(cases[i]);
+    }
+    breakStack.pop_back();
+    emit(IrLabel,endLabel,make_empty(),make_empty());
 }
 
 void IRGenerator::visit_CaseStmt(const ParToken * node){
+    for(auto & ch:node->childs){
+        if(ch->type==Stmt) visit_Stmt(ch);
+    }
 }
 
-void IRGenerator::visit_BreakStmt(const ParToken * node){
+void IRGenerator::visit_BreakStmt(const ParToken *){
+    if(!breakStack.empty()){
+        emit(IrGoto,make_empty(),breakStack.back(),make_empty());
+    }
 }
 
-void IRGenerator::visit_ContinueStmt(const ParToken * node){
+void IRGenerator::visit_ContinueStmt(const ParToken *){
+    if(!continueStack.empty()){
+        emit(IrGoto,make_empty(),continueStack.back(),make_empty());
+    }
 }
 
 void IRGenerator::visit_ReturnStmt(const ParToken * node){
+    const ParToken * exp=find_child(node,Exp);
+    if(exp==nullptr){
+        emit(IrRet,make_empty(),make_empty(),make_empty());
+        return;
+    }
+    IROperand value=visit_Exp(exp);
+    emit(IrRet,make_empty(),value,make_empty());
 }
 
 void IRGenerator::visit_PrintfStmt(const ParToken * node){
+    vector<IROperand> params;
+    for(auto & ch:node->childs){
+        if(ch->type==Exp) params.push_back(visit_Exp(ch));
+    }
+    IROperand format=new_str(find_leaf(node,STRCON)->raw_string);
+    emit(IrPush,make_empty(),format,make_empty());
+    for(auto & param:params){
+        emit(IrPush,make_empty(),param,make_empty());
+    }
+    SymToken * symbol=symbolManager.find_SymToken("printf");
+    emit(IrCall,make_empty(),make_symbol(symbol),make_empty());
 }
 
 IROperand IRGenerator::visit_FuncCall(const ParToken * node){
-    return make_empty();
+    const LexToken * ident=find_leaf(node,IDENFR);
+    SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
+    const ParToken * params=find_child(node,FuncRParams);
+    if(params!=nullptr){
+        for(auto & ch:params->childs){
+            if(ch->type!=Exp) continue;
+            IROperand param=visit_Exp(ch);
+            emit(IrPush,make_empty(),param,make_empty());
+        }
+    }
+    emit(IrCall,make_empty(),make_symbol(symbol),make_empty());
+    SymTokenKind returnType=get_ValueType(symbol->type);
+    if(returnType==VoidFunc) return make_empty();
+    IROperand result=new_temp(returnType);
+    emit(IrLoadRet,result,make_empty(),make_empty());
+    return result;
 }
 
 IROperand IRGenerator::visit_Exp(const ParToken * node){
@@ -326,7 +661,7 @@ IROperand IRGenerator::visit_Exp(const ParToken * node){
         IROperand source = visit_Exp(find_child(node,UnaryExp));
         IROperand result;
         if(castType!=nullptr){   //这是显式类型转换
-            SymTokenKind target=castType->childs[0]->lexToken->tokenType==INTTK?Int:Char;
+            SymTokenKind target=castType->childs[0]->lexToken->tokenType==INTTK?Int:Char;  //直接拿到!
             result=new_temp(target);
             emit(IrCast,result,source,make_imm(target));
             return result;
@@ -360,7 +695,33 @@ IROperand IRGenerator::visit_Exp(const ParToken * node){
 }
 
 IROperand IRGenerator::visit_BinaryExp(const ParToken * node){
-    return make_empty();
+    if(node->childs.size()==1) return visit_Exp(node->childs[0]);
+    if(node->type==RelExp||node->type==EqExp||node->type==LAndExp||node->type==LOrExp){
+        IROperand result=new_temp(Int);
+        IROperand falseLabel=new_label();
+        IROperand endLabel=new_label();
+        visit_Cond(node,falseLabel);
+        emit(IrAssign,result,make_imm(1,Int),make_empty());
+        emit(IrGoto,make_empty(),endLabel,make_empty());
+        emit(IrLabel,falseLabel,make_empty(),make_empty());
+        emit(IrAssign,result,make_imm(0,Int),make_empty());
+        emit(IrLabel,endLabel,make_empty(),make_empty());
+        return result;
+    }
+    IROperand left=visit_Exp(node->childs[0]);
+    IROperand right=visit_Exp(node->childs[2]);
+    IRTokenKind op;
+    switch(node->childs[1]->lexToken->tokenType){
+        case PLUS: op=IrAdd; break;
+        case MINU: op=IrSub; break;
+        case MULT: op=IrMul; break;
+        case DIV: op=IrDiv; break;
+        case MOD: op=IrMod; break;
+        default: return make_empty();
+    }
+    IROperand result=new_temp(left.type);
+    emit(op,result,left,right);
+    return result;
 }
 
 IROperand IRGenerator::visit_LVal(const ParToken * node){
@@ -415,7 +776,68 @@ SymTokenKind IRGenerator::get_ValueType(SymTokenKind type){
 }
 
 int IRGenerator::get_ConstExpValue(const ParToken * node){
-    return 0;
+    if(node==nullptr) return 0;
+    switch(node->type){
+        case Exp:
+        case Cond:
+        case ConstExp:
+            return get_ConstExpValue(node->childs[0]);
+        case PrimaryExp:
+            return get_ConstExpValue(node->childs[node->childs[0]->type==Leaf?1:0]);
+        case Number:
+            return get_NumberValue(node->childs[0]->lexToken);
+        case LVal:{
+            const LexToken * ident=find_leaf(node,IDENFR);
+            SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
+            if(symbol==nullptr||symbol->constValues.empty()) return 0;
+            const ParToken * index=find_child(node,Exp);
+            if(index==nullptr) return symbol->constValues[0];
+            int i=get_ConstExpValue(index);
+            if(i<0||i>=(int)symbol->constValues.size()) return 0;
+            return symbol->constValues[i];
+        }
+        case UnaryExp:{
+            if(node->childs[0]->type==PrimaryExp) return get_ConstExpValue(node->childs[0]);
+            const ParToken * castType=find_child(node,BType);
+            int value=get_ConstExpValue(find_child(node,UnaryExp));
+            if(castType!=nullptr){
+                if(castType->childs[0]->lexToken->tokenType==CHARTK) return (char)value;
+                return value;
+            }
+            const ParToken * unaryOp=node->childs[0];
+            if(find_leaf(unaryOp,MINU)!=nullptr) return -value;
+            if(find_leaf(unaryOp,NOT)!=nullptr) return !value;
+            return value;
+        }
+        case MulExp:
+        case AddExp:
+        case RelExp:
+        case EqExp:
+        case LAndExp:
+        case LOrExp:{
+            if(node->childs.size()==1) return get_ConstExpValue(node->childs[0]);
+            int left=get_ConstExpValue(node->childs[0]);
+            int right=get_ConstExpValue(node->childs[2]);
+            switch(node->childs[1]->lexToken->tokenType){
+                case PLUS: return left+right;
+                case MINU: return left-right;
+                case MULT: return left*right;
+                case DIV: return right==0?0:left/right;
+                case MOD: return right==0?0:left%right;
+                case LSS: return left<right;
+                case GRE: return left>right;
+                case LEQ: return left<=right;
+                case GEQ: return left>=right;
+                case EQL: return left==right;
+                case NEQ: return left!=right;
+                case AND: return left&&right;
+                case OR: return left||right;
+                default: return 0;
+            }
+        }
+        default:
+            return 0;
+    }
 }
 
 int IRGenerator::get_NumberValue(const LexToken * token){
@@ -428,6 +850,7 @@ int IRGenerator::get_NumberValue(const LexToken * token){
         case '0': return 0;
         case '\\': return '\\';
         case '\'': return '\'';
+        case '"': return '"';
     }
     return 0;
 }

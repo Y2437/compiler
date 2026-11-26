@@ -15,6 +15,7 @@ int main() {      //优雅,永不过时
     manager.debug_report_parser();
     manager.debug_draw_AST();
 
-    // manager.scan_ir();
+    manager.scan_ir();
+    manager.report_ir();
     return 0;
 }
