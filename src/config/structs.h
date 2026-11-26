@@ -9,6 +9,8 @@ using namespace std;
 #include <variant>
 const char * LexTokenKindName(LexTokenKind kind);
 const char * ParTokenKindName(int);
+const char * IRTokenKindName(IRTokenKind kind);
+const char * SymTokenKindTypeName(SymTokenKind kind);
 struct Error {
     int lineNum;
     errorKind type;
@@ -71,7 +73,6 @@ struct Scope{
 enum IROperandKind{
     IROperandEmpty,
     IROperandSymbol,
-    IROperandTemp,
     IROperandImm
 };
 
@@ -79,6 +80,7 @@ struct IROperand{
     IROperandKind kind;
     SymToken * symbol;
     int value;
+    SymTokenKind type = STK_COUNT;
 };
 
 struct IRCode{

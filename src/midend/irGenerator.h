@@ -18,12 +18,12 @@ class IRGenerator{
         int labelCount;
 
         void emit(IRTokenKind op,IROperand result,IROperand left,IROperand right);
-        IROperand new_temp(LexTokenKind baseType);
+        IROperand new_temp(SymTokenKind type);
         IROperand new_label();
         IROperand new_str(const string & str);
         IROperand make_empty();
         IROperand make_symbol(SymToken * symbol);
-        IROperand make_imm(int value);
+        IROperand make_imm(int value,SymTokenKind type=STK_COUNT);
 
         void visit_node(const ParToken * node);
         void visit_Decl(const ParToken * node);
@@ -50,6 +50,7 @@ class IRGenerator{
         bool is_Array(const SymToken * symbol);
         bool is_Const(const SymToken * symbol);
         bool is_Static(const SymToken * symbol);
+        SymTokenKind get_ValueType(SymTokenKind type);
         int get_ConstExpValue(const ParToken * node);
         int get_NumberValue(const LexToken * token);
         const LexToken * find_leaf(const ParToken * node,LexTokenKind type);

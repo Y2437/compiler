@@ -1,5 +1,70 @@
 #include "irGenerator.h"
 
+const char * IRTokenKindName(IRTokenKind kind){
+    #define X(name,num,str) [num]=str,
+    static const char * irTokenName[]={
+        #include "../config/ir_token.def"
+    };
+    #undef X
+    if(kind<0||kind>=ITK_COUNT) return "Error";
+    return irTokenName[kind];
+}
+// ### 表达式类
+// 对应形式：`Z = X op Y` 与 `Z = op X`
+// | 类别               | 字段（result / left / right） | 输出示例        |
+// | ------------------ | ----------------------------- | --------------- |
+// | `IrAdd` 等五个算术 | 结果 / 左操作数 / 右操作数    | `#t1 = a + b`   |
+// | `IrNeg`、`IrNot`   | 结果 / 操作数 / 空            | `#t1 = -a`      |
+// | `IrCast`           | 结果 / 被转换值 / 目标类型    | `#t1 = (int) a` |
+// | `IrAssign`         | 结果 / 值 / 空                | `c = 10`        |
+// `IrCast` 的 `right` 是 `Int` 或 `Char` 的编号，打印时映射为 `(int)`、`(char)`
+// ### 函数类
+// | 类别        | 字段（result / left / right）  | 输出示例           |
+// | ----------- | ------------------------------ | ------------------ |
+// | `IrFunc`    | 函数符号 / 空 / 空             | `func int foo`     |
+// | `IrPara`    | 形参符号 / 空 / 空             | `para int a`       |
+// | `IrPush`    | 空 / 实参 / 空                 | `push #t2`         |
+// | `IrCall`    | 空 / 函数符号 / 空             | `call foo`         |
+// | `IrLoadRet` | 结果 / 空 / 空                 | `#t3 = RET`        |
+// | `IrRet`     | 空 / 返回值 / 空（空返回全空） | `ret #t1` 或 `ret` |
+// ### 声明类
+// | 类别      | 字段（result / left / right） | 输出示例       |
+// | --------- | ----------------------------- | -------------- |
+// | `IrVar`   | 变量符号 / 空 / 空            | `var int i`    |
+// | `IrConst` | 常量符号 / 空 / 空            | `const int c`  |
+// | `IrArr`   | 数组符号 / 长度 / 空          | `arr int a[4]` |
+// | `IrStr`   | 字符串编号 / 数组符号 / 空    | `str s1 "abc"` |
+// ### 分支和跳转类
+// | 类别               | 字段（result / left / right） | 输出示例   |
+// | ------------------ | ----------------------------- | ---------- |
+// | `IrLabel`          | 标签编号 / 空 / 空            | `L3:`      |
+// | `IrCmp`            | 空 / 左操作数 / 右操作数      | `cmp a, 1` |
+// | `IrBeq` 到 `IrBge` | 空 / 标签编号 / 空            | `bne L4`   |
+// | `IrGoto`           | 空 / 标签编号 / 空            | `goto L2`  |
+// ### 数组类
+// | 类别         | 字段（result / left / right） | 输出示例       |
+// | ------------ | ----------------------------- | -------------- |
+// | `IrArrStore` | 数组符号 / 下标 / 值          | `a[2] = #t1`   |
+// | `IrArrLoad`  | 结果 / 数组符号 / 下标        | `#t4 = a[#t2]` |
+
+
+const char * SymTokenKindTypeName(SymTokenKind kind){
+    switch(kind){
+        case Char:
+        case ConstChar:
+        case StaticChar:
+        case CharArray:
+        case ConstCharArray:
+        case StaticCharArray:
+        case CharFunc:
+            return "char";
+        case VoidFunc:
+            return "void";
+        default:
+            return "int";
+    }
+}
+
 IRGenerator::IRGenerator(ParToken *& parTreeRoot,SymbolManager & symbolManager,vector<IRCode> & irCodeList,vector<string> & strList):
     parTreeRoot(parTreeRoot),
     symbolManager(symbolManager),
@@ -18,9 +83,18 @@ void IRGenerator::emit(IRTokenKind op,IROperand result,IROperand left,IROperand 
     irCodeList.push_back(IRCode{op,result,left,right});
 }
 
-IROperand IRGenerator::new_temp(LexTokenKind baseType){
-    symbolManager.insert_SymToken()
-    return {IROperandTemp,nullptr,tempCount++};
+// struct LexToken {
+//     LexTokenKind tokenType;
+//     string raw_string;
+//     int line_num;
+// };
+
+IROperand IRGenerator::new_temp(SymTokenKind type){
+    LexToken ident{IDENFR,"#t"+to_string(tempCount),0};
+    SymToken * symbol=symbolManager.insert_SymToken(type,&ident,monostate());
+    emit(IrVar,make_symbol(symbol),make_empty(),make_empty());
+    tempCount++;
+    return make_symbol(symbol);
 }
 
 IROperand IRGenerator::new_label(){
@@ -33,14 +107,14 @@ IROperand IRGenerator::new_str(const string & str){
 }
 
 IROperand IRGenerator::make_empty(){
-    return {IROperandEmpty,nullptr,0};
+    return {IROperandEmpty,nullptr,0,STK_COUNT};
 }
 IROperand IRGenerator::make_symbol(SymToken * symbol){
-    return {IROperandSymbol,symbol,0};
+    return {IROperandSymbol,symbol,0,get_ValueType(symbol->type)};
 }
 
-IROperand IRGenerator::make_imm(int value){
-    return {IROperandImm,nullptr,value};
+IROperand IRGenerator::make_imm(int value,SymTokenKind type){
+    return {IROperandImm,nullptr,value,type};
 }
 
 void IRGenerator::visit_node(const ParToken * node){
@@ -238,7 +312,9 @@ IROperand IRGenerator::visit_Exp(const ParToken * node){
     case PrimaryExp:
         return visit_Exp(node->childs[node->childs[0]->type==Leaf?1:0]);  //可能是括号表达式或者就是Lval和Number
     case Number:{
-        return make_imm(stoi(node->lexToken->raw_string));
+        const LexToken * token=node->childs[0]->lexToken;
+        SymTokenKind type=token->tokenType==INTCON?Int:Char;
+        return make_imm(get_NumberValue(token),type);
     }
     case LVal:
         return visit_LVal(node);
@@ -248,18 +324,22 @@ IROperand IRGenerator::visit_Exp(const ParToken * node){
         //函数调用
         const ParToken * castType=find_child(node,BType);
         IROperand source = visit_Exp(find_child(node,UnaryExp));
-        IROperand result = new_temp();
+        IROperand result;
         if(castType!=nullptr){   //这是显式类型转换
-            
-
-
+            SymTokenKind target=castType->childs[0]->lexToken->tokenType==INTTK?Int:Char;
+            result=new_temp(target);
+            emit(IrCast,result,source,make_imm(target));
+            return result;
         }else{     //这是在叠一元运算符,+-!
             IRTokenKind op;
-            if(node->childs[0]->lexToken->tokenType==PLUS){   //+
+            const ParToken * unaryOp=node->childs[0];
+            if(find_leaf(unaryOp,PLUS)!=nullptr){   //+
                 return source;
-            }else if(node->childs[0]->lexToken->tokenType==MINU){  // -
+            }else if(find_leaf(unaryOp,MINU)!=nullptr){  // -
+                result = new_temp(source.type);
                 op=IrNeg;
             }else{   // !
+                result = new_temp(Int);
                 op=IrNot;
             }
             emit(op,result,source,make_empty());
@@ -274,7 +354,7 @@ IROperand IRGenerator::visit_Exp(const ParToken * node){
     case LOrExp:
         return visit_BinaryExp(node);
     default:
-        return {STK_COUNT,false};
+        return make_empty();
 }
     return make_empty();
 }
@@ -284,7 +364,17 @@ IROperand IRGenerator::visit_BinaryExp(const ParToken * node){
 }
 
 IROperand IRGenerator::visit_LVal(const ParToken * node){
-    return make_empty();
+    const LexToken * ident=find_leaf(node,IDENFR);
+    SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
+    SymTokenKind type=get_ValueType(symbol->type);
+    const ParToken * index=find_child(node,Exp);
+    if(index==nullptr) return make_symbol(symbol);
+
+    SymTokenKind elementType=type==IntArray?Int:Char;
+    IROperand indexValue=visit_Exp(index);
+    IROperand result=new_temp(elementType);
+    emit(IrArrLoad,result,make_symbol(symbol),indexValue);
+    return result;
 }
 
 bool IRGenerator::is_Array(const SymToken * symbol){
@@ -301,6 +391,27 @@ bool IRGenerator::is_Const(const SymToken * symbol){
 bool IRGenerator::is_Static(const SymToken * symbol){
     SymTokenKind type=symbol->type;
     return type==StaticInt||type==StaticChar||type==StaticIntArray||type==StaticCharArray;
+}
+
+SymTokenKind IRGenerator::get_ValueType(SymTokenKind type){
+    switch(type){
+        case StaticInt:
+        case ConstInt:
+        case IntFunc:
+            return Int;
+        case StaticChar:
+        case ConstChar:
+        case CharFunc:
+            return Char;
+        case StaticIntArray:
+        case ConstIntArray:
+            return IntArray;
+        case StaticCharArray:
+        case ConstCharArray:
+            return CharArray;
+        default:
+            return type;
+    }
 }
 
 int IRGenerator::get_ConstExpValue(const ParToken * node){
