@@ -22,7 +22,8 @@ CompilerManager::CompilerManager(FILE * in):
          semantic(parTreeRoot,&errorController,symbolManager),
          irCodeList(),
          strList(),
-         irGenerator(parTreeRoot,symbolManager,irCodeList,strList)
+         irGenerator(parTreeRoot,symbolManager,irCodeList,strList),
+         mipsGenerator(irCodeList,strList)
 {}
 void CompilerManager::report_error(){
     errorController.report_error(outputManager.get_error_out());
@@ -83,6 +84,14 @@ void CompilerManager::scan_ir(){
 
 void CompilerManager::report_ir(){
     irGenerator.report_ir(outputManager.get_ir_out());
+}
+
+void CompilerManager::scan_mips(){
+    mipsGenerator.scan_mips();
+}
+
+void CompilerManager::report_mips(){
+    mipsGenerator.report_mips(outputManager.get_mips_out());
 }
 
 void CompilerManager::debug_report_semantic(){

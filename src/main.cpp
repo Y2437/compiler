@@ -15,7 +15,11 @@ int main() {      //优雅,永不过时
     manager.debug_report_parser();
     manager.debug_draw_AST();
 
-    manager.scan_ir();
+    manager.scan_ir();   //必须得按照这个顺序,因为scan_ir会导致我们的report_Semantic是错的
     manager.report_ir();
+    manager.scan_mips();
+    manager.report_mips();
+
+
     return 0;
 }

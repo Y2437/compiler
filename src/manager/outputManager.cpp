@@ -7,7 +7,8 @@ OutputManager::OutputManager():
     parser_out(stdout),
     symbol_out(stdout),
     tree_out(stdout),
-    ir_out(stdout)
+    ir_out(stdout),
+    mips_out(stdout)
 {
     if(ONLINE_JUDGE){
         err=fopen("error.txt","w");
@@ -16,6 +17,7 @@ OutputManager::OutputManager():
         symbol_out=fopen(OUTPUT_SYMBOL,"w");
         tree_out=fopen(OUTPUT_TREE,"w");
         ir_out=fopen(OUTPUT_IR,"w");
+        mips_out=fopen(OUTPUT_MIPS,"w");
     }
 }
 OutputManager::~OutputManager(){
@@ -26,6 +28,7 @@ OutputManager::~OutputManager(){
         if(symbol_out) fclose(symbol_out);
         if(tree_out) fclose(tree_out);
         if(ir_out) fclose(ir_out);
+        if(mips_out) fclose(mips_out);
     }
 }
 FILE * OutputManager::get_error_out(){
@@ -45,4 +48,7 @@ FILE * OutputManager::get_tree_out(){
 }
 FILE * OutputManager::get_ir_out(){
     return ir_out;
+}
+FILE * OutputManager::get_mips_out(){
+    return mips_out;
 }

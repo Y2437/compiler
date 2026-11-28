@@ -6,6 +6,7 @@
 #define OUTPUT_SYMBOL "symbol.txt"
 #define OUTPUT_TREE "tree.txt"
 #define OUTPUT_IR "ir.txt"
+#define OUTPUT_MIPS "mips.txt"
 #include <cstdio>
 inline FILE* in = ONLINE_JUDGE ? fopen("testfile.txt", "r") : stdin;
 

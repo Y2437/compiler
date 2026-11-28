@@ -9,6 +9,7 @@
 #include "../midend/semantic.h"
 #include "../midend/symbolManager.h"
 #include "../midend/irGenerator.h"
+#include "../backend/mipsGenerator.h"
 #include "outputManager.h"
 using namespace std;
 class CompilerManager{
@@ -25,6 +26,7 @@ class CompilerManager{
         vector<IRCode> irCodeList;
         vector<string> strList;
         IRGenerator irGenerator;
+        MipsGenerator mipsGenerator;
         void report_parser_tool(ParToken * node);
     public:
         CompilerManager(FILE * in);
@@ -37,6 +39,8 @@ class CompilerManager{
         void scan_semantic();
         void scan_ir();
         void report_ir();
+        void scan_mips();
+        void report_mips();
         void debug_report_parser();
         void debug_report_semantic();
         void debug_draw_AST();

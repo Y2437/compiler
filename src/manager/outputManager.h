@@ -15,6 +15,7 @@ class OutputManager{
         FILE * get_symbol_out();
         FILE * get_tree_out();
         FILE * get_ir_out();
+        FILE * get_mips_out();
     private:
         FILE * err;
         FILE * lexer_out;
@@ -22,6 +23,7 @@ class OutputManager{
         FILE * symbol_out;
         FILE * tree_out;
         FILE * ir_out;
+        FILE * mips_out;
 };
 
 #endif
