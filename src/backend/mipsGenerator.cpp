@@ -379,7 +379,7 @@ void MipsGenerator::report_Unary(const IRCode & code){
 void MipsGenerator::report_Cast(const IRCode & code){
     load_Operand(code.left,"$t0");
     if(code.right.value==Char){
-        fprintf(out,"    sll $t0, $t0, 24\n    sra $t0, $t0, 24\n");
+        fprintf(out,"    andi $t0, $t0, 255\n");
     }
     store_Symbol(code.result.symbol,"$t0");
 }
@@ -489,7 +489,7 @@ void MipsGenerator::report_ArrLoad(const IRCode & code){
     load_Operand(code.right,"$t1");
     if(!is_CharArray(code.left.symbol)) fprintf(out,"    sll $t1, $t1, 2\n");
     fprintf(out,"    addu $t0, $t0, $t1\n");
-    fprintf(out,"    %s $t0, 0($t0)\n",is_CharArray(code.left.symbol)?"lb":"lw");
+    fprintf(out,"    %s $t0, 0($t0)\n",is_CharArray(code.left.symbol)?"lbu":"lw");
     store_Symbol(code.result.symbol,"$t0");
 }
 
@@ -529,7 +529,7 @@ void MipsGenerator::load_Operand(const IROperand & operand,const char * reg){
         load_Address(symbol,reg);
         return;
     }
-    const char * op=is_Char(symbol)?"lb":"lw";
+    const char * op=is_Char(symbol)?"lbu":"lw";
     if(is_Data(symbol)){
         fprintf(out,"    %s %s, %s\n",op,reg,get_DataLabel(symbol).c_str());
     }else{

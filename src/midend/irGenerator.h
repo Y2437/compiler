@@ -55,7 +55,7 @@ class IRGenerator{
         bool is_Const(const SymToken * symbol);
         bool is_Static(const SymToken * symbol);
         SymTokenKind get_ValueType(SymTokenKind type);
-        int get_ConstExpValue(const ParToken * node);
+        ConstExpValue get_ConstExpValue(const ParToken * node);
         int get_NumberValue(const LexToken * token);
         const LexToken * find_leaf(const ParToken * node,LexTokenKind type);
         const ParToken * find_child(const ParToken * node,ParTokenKind type);

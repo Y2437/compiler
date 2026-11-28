@@ -72,6 +72,11 @@ struct Scope{
     vector<SymToken *> table;
 };
 
+struct ConstExpValue{
+    int value;
+    SymTokenKind type;
+};
+
 enum IROperandKind{
     IROperandEmpty,
     IROperandSymbol,

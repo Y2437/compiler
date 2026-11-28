@@ -306,7 +306,7 @@ void IRGenerator::visit_VarDef(const ParToken * node){
             bool compileTime=is_Const(symbol)||is_Static(symbol)||symbolManager.is_Global();
             IROperand value;
             if(compileTime){
-                value=make_imm(get_ConstExpValue(exp),get_ValueType(symbol->type));
+                value=make_imm(get_ConstExpValue(exp).value,get_ValueType(symbol->type));
             }else{
                 value=visit_Exp(exp);
             }
@@ -314,7 +314,7 @@ void IRGenerator::visit_VarDef(const ParToken * node){
             emit(IrAssign,make_symbol(symbol),value,make_empty());
         }
     }else{
-        int length=get_ConstExpValue(find_child(node,ConstExp));
+        int length=get_ConstExpValue(find_child(node,ConstExp)).value;
         symbol->arrayLength=length;
         if(is_Const(symbol)) symbol->constValues.assign(length,0);
         emit(IrArr,make_symbol(symbol),make_imm(length),make_empty());
@@ -346,7 +346,7 @@ void IRGenerator::visit_InitVal(const ParToken * node,SymToken * symbol){  //字
             if(ch->type!=Exp&&ch->type!=ConstExp) continue;
             IROperand value;
             if(compileTime){
-                value=make_imm(get_ConstExpValue(ch),get_ValueType(symbol->type)==IntArray?Int:Char);
+                value=make_imm(get_ConstExpValue(ch).value,get_ValueType(symbol->type)==IntArray?Int:Char);
             }else{
                 value=visit_Exp(ch);
             }
@@ -775,8 +775,8 @@ SymTokenKind IRGenerator::get_ValueType(SymTokenKind type){
     }
 }
 
-int IRGenerator::get_ConstExpValue(const ParToken * node){
-    if(node==nullptr) return 0;
+ConstExpValue IRGenerator::get_ConstExpValue(const ParToken * node){
+    if(node==nullptr) return {0,Int};
     switch(node->type){
         case Exp:
         case Cond:
@@ -784,30 +784,47 @@ int IRGenerator::get_ConstExpValue(const ParToken * node){
             return get_ConstExpValue(node->childs[0]);
         case PrimaryExp:
             return get_ConstExpValue(node->childs[node->childs[0]->type==Leaf?1:0]);
-        case Number:
-            return get_NumberValue(node->childs[0]->lexToken);
+        case Number:{
+            const LexToken * token=node->childs[0]->lexToken;
+            SymTokenKind type=token->tokenType==CHARCON?Char:Int;
+            return {get_NumberValue(token),type};
+        }
         case LVal:{
             const LexToken * ident=find_leaf(node,IDENFR);
-            SymToken * symbol=symbolManager.find_SymToken(ident->raw_string);
-            if(symbol==nullptr||symbol->constValues.empty()) return 0;
+            SymToken * symbol=ident==nullptr?nullptr:symbolManager.find_SymToken(ident->raw_string);
+            if(symbol==nullptr) return {0,Int};
+            SymTokenKind valueType=get_ValueType(symbol->type);
             const ParToken * index=find_child(node,Exp);
-            if(index==nullptr) return symbol->constValues[0];
-            int i=get_ConstExpValue(index);
-            if(i<0||i>=(int)symbol->constValues.size()) return 0;
-            return symbol->constValues[i];
+            if(index==nullptr){   //不是数组元素,取整个符号
+                SymTokenKind type=valueType==Char?Char:Int;
+                if(symbol->constValues.empty()) return {0,type};
+                return {symbol->constValues[0],type};
+            }
+            SymTokenKind elementType=valueType==CharArray?Char:Int;
+            int i=get_ConstExpValue(index).value;
+            if(symbol->constValues.empty()||i<0||i>=(int)symbol->constValues.size()) return {0,elementType};
+            return {symbol->constValues[i],elementType};
         }
         case UnaryExp:{
             if(node->childs[0]->type==PrimaryExp) return get_ConstExpValue(node->childs[0]);
+            if(node->childs[0]->type==Leaf&&node->childs[0]->lexToken->tokenType==IDENFR){   //函数调用
+                SymToken * symbol=symbolManager.find_SymToken(node->childs[0]->lexToken->raw_string);
+                return {0,(symbol!=nullptr&&symbol->type==CharFunc)?Char:Int};
+            }
             const ParToken * castType=find_child(node,BType);
-            int value=get_ConstExpValue(find_child(node,UnaryExp));
-            if(castType!=nullptr){
-                if(castType->childs[0]->lexToken->tokenType==CHARTK) return (char)value;
-                return value;
+            ConstExpValue source=get_ConstExpValue(find_child(node,UnaryExp));
+            if(castType!=nullptr){   //这是显式类型转换
+                if(castType->childs[0]->lexToken->tokenType==CHARTK) return {source.value&255,Char};
+                return {source.value,Int};
             }
             const ParToken * unaryOp=node->childs[0];
-            if(find_leaf(unaryOp,MINU)!=nullptr) return -value;
-            if(find_leaf(unaryOp,NOT)!=nullptr) return !value;
-            return value;
+            if(find_leaf(unaryOp,MINU)!=nullptr){   //负号,char的运算结果取低8位
+                int result=-source.value;
+                if(source.type==Char) result&=255;
+                return {result,source.type==Char?Char:Int};
+            }
+            if(find_leaf(unaryOp,NOT)!=nullptr) return {!source.value?1:0,Int};
+            return {source.value,source.type==Char?Char:Int};
         }
         case MulExp:
         case AddExp:
@@ -816,27 +833,33 @@ int IRGenerator::get_ConstExpValue(const ParToken * node){
         case LAndExp:
         case LOrExp:{
             if(node->childs.size()==1) return get_ConstExpValue(node->childs[0]);
-            int left=get_ConstExpValue(node->childs[0]);
-            int right=get_ConstExpValue(node->childs[2]);
+            ConstExpValue left=get_ConstExpValue(node->childs[0]);
+            ConstExpValue right=get_ConstExpValue(node->childs[2]);
+            int result=0;
             switch(node->childs[1]->lexToken->tokenType){
-                case PLUS: return left+right;
-                case MINU: return left-right;
-                case MULT: return left*right;
-                case DIV: return right==0?0:left/right;
-                case MOD: return right==0?0:left%right;
-                case LSS: return left<right;
-                case GRE: return left>right;
-                case LEQ: return left<=right;
-                case GEQ: return left>=right;
-                case EQL: return left==right;
-                case NEQ: return left!=right;
-                case AND: return left&&right;
-                case OR: return left||right;
-                default: return 0;
+                case PLUS: result=left.value+right.value; break;
+                case MINU: result=left.value-right.value; break;
+                case MULT: result=left.value*right.value; break;
+                case DIV: result=right.value==0?0:left.value/right.value; break;
+                case MOD: result=right.value==0?0:left.value%right.value; break;
+                case LSS: return {left.value<right.value?1:0,Int};
+                case GRE: return {left.value>right.value?1:0,Int};
+                case LEQ: return {left.value<=right.value?1:0,Int};
+                case GEQ: return {left.value>=right.value?1:0,Int};
+                case EQL: return {left.value==right.value?1:0,Int};
+                case NEQ: return {left.value!=right.value?1:0,Int};
+                case AND: return {(left.value!=0&&right.value!=0)?1:0,Int};
+                case OR: return {(left.value!=0||right.value!=0)?1:0,Int};
+                default: return {0,Int};
             }
+            if(node->type==MulExp||node->type==AddExp){   //char的算术结果取低8位,类型跟左操作数
+                if(left.type==Char) result&=255;
+                return {result,left.type==Char?Char:Int};
+            }
+            return {result,Int};
         }
         default:
-            return 0;
+            return {0,Int};
     }
 }
 
