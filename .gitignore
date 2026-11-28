@@ -80,7 +80,8 @@
 
 # CMake
 cmake-build-*/
-
+build-win/
+build/
 # Mongo Explorer plugin
 .idea/**/mongoSettings.xml
 

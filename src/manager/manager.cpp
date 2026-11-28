@@ -11,11 +11,11 @@ const char * SymTokenKindName(SymTokenKind kind){
     return symTokenName[kind];
 }
 
-CompilerManager::CompilerManager(FILE * in):
+CompilerManager::CompilerManager(FILE * in,const string & outputPrefix):
          errorController(),
          lexer(&errorController, lexTokenList),
          parser(lexTokenList,&errorController),
-         outputManager(),
+         outputManager(outputPrefix),
          in(in),
          parTreeRoot(nullptr),
          symbolManager(&errorController),

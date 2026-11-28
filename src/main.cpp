@@ -2,9 +2,10 @@
 #include "config/config.h"
 using namespace std;
 
-int main() {      //优雅,永不过时
+int main(int argc,char ** argv) {      //优雅,永不过时
 
-    CompilerManager manager(in);
+    string outputPrefix=argc>1?argv[1]:"";
+    CompilerManager manager(in,outputPrefix);
     manager.scan_source();
     manager.scan_lexer();
     manager.scan_parser();

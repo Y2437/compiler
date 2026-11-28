@@ -29,7 +29,7 @@ class CompilerManager{
         MipsGenerator mipsGenerator;
         void report_parser_tool(ParToken * node);
     public:
-        CompilerManager(FILE * in);
+        CompilerManager(FILE * in,const string & outputPrefix="");
         void report_error();
         void report_token_list();
         void scan_source();

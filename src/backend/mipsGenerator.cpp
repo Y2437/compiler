@@ -116,7 +116,7 @@ void MipsGenerator::scan_mips(){
             scan_Func(code,func,offset);
             curInitSymbol=nullptr;
             continue;
-        }else if(code.op!=IrVar&&code.op!=IrConst&&code.op!=IrArr&&code.op!=IrPara){
+        }else if(code.op==IrVar||code.op==IrConst||code.op==IrArr||code.op==IrPara){
             scan_Alloc(code,func,offset,curInitSymbol);
         }else 
             scan_Initialization(code,curInitSymbol);

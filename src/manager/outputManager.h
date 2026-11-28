@@ -2,10 +2,12 @@
 #define COMPILER_OUTPUTMANAGER_H
 
 #include <cstdio>
+#include <string>
+using namespace std;
 
 class OutputManager{
     public:
-        OutputManager();
+        OutputManager(const string & outputPrefix="");
         ~OutputManager();
         OutputManager(const OutputManager &)=delete;
         OutputManager & operator=(const OutputManager &)=delete;

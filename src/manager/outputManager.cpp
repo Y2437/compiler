@@ -1,7 +1,7 @@
 #include "outputManager.h"
 #include "../config/config.h"
 
-OutputManager::OutputManager():
+OutputManager::OutputManager(const string & outputPrefix):
     err(stderr),
     lexer_out(stdout),
     parser_out(stdout),
@@ -10,7 +10,15 @@ OutputManager::OutputManager():
     ir_out(stdout),
     mips_out(stdout)
 {
-    if(ONLINE_JUDGE){
+    if(!outputPrefix.empty()){
+        err=fopen((outputPrefix+"error.txt").c_str(),"w");
+        lexer_out=fopen((outputPrefix+"lexer.txt").c_str(),"w");
+        parser_out=fopen((outputPrefix+"parser.txt").c_str(),"w");
+        symbol_out=fopen((outputPrefix+"symbol.txt").c_str(),"w");
+        tree_out=fopen((outputPrefix+"tree.txt").c_str(),"w");
+        ir_out=fopen((outputPrefix+"ir.txt").c_str(),"w");
+        mips_out=fopen((outputPrefix+"mips.txt").c_str(),"w");
+    }else if(ONLINE_JUDGE){
         err=fopen("error.txt","w");
         lexer_out=fopen(OUTPUT_LEXER,"w");
         parser_out=fopen(OUTPUT_PARSER,"w");
@@ -21,15 +29,13 @@ OutputManager::OutputManager():
     }
 }
 OutputManager::~OutputManager(){
-    if(ONLINE_JUDGE){
-        if(err) fclose(err);
-        if(lexer_out) fclose(lexer_out);
-        if(parser_out) fclose(parser_out);
-        if(symbol_out) fclose(symbol_out);
-        if(tree_out) fclose(tree_out);
-        if(ir_out) fclose(ir_out);
-        if(mips_out) fclose(mips_out);
-    }
+    if(err&&err!=stderr) fclose(err);
+    if(lexer_out&&lexer_out!=stdout) fclose(lexer_out);
+    if(parser_out&&parser_out!=stdout) fclose(parser_out);
+    if(symbol_out&&symbol_out!=stdout) fclose(symbol_out);
+    if(tree_out&&tree_out!=stdout) fclose(tree_out);
+    if(ir_out&&ir_out!=stdout) fclose(ir_out);
+    if(mips_out&&mips_out!=stdout) fclose(mips_out);
 }
 FILE * OutputManager::get_error_out(){
     return err;
